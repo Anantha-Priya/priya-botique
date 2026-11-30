@@ -9,6 +9,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  MessageSquareText,
   Package,
   Pin,
   PlusCircle,
@@ -51,6 +52,12 @@ const NAV_ITEMS = [
     label: "New Arrivals",
     icon: Pin,
     match: (pathname: string) => pathname === "/admin/new-arrivals",
+  },
+  {
+    href: "/admin/contact-messages",
+    label: "Contact Messages",
+    icon: MessageSquareText,
+    match: (pathname: string) => pathname === "/admin/contact-messages",
   },
   {
     href: "/admin/profile",

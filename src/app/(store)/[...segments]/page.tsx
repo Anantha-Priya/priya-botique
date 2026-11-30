@@ -17,11 +17,6 @@ const placeholderPages: Record<string, PlaceholderPage> = {
       description:
         "PRIYA'S BOUTIQUE was born from a love for timeless elegance, beautiful details, and personal style. We believe every woman deserves to feel confident, graceful, and beautiful in her own way. From clothing to jewellery and accessories, we bring together thoughtful styles that make everyday moments and special occasions more memorable. Because true elegance isn't just what you wear; it's how you feel.",
     },
-    contact: {
-      title: "Contact",
-      description:
-        "Customer support submissions are not available yet. This page is a placeholder, not a working support channel.",
-    },
     "policies/shipping": shippingPolicy,
     "policies/returns": returnsPolicy,
     "policies/privacy": {

@@ -30,11 +30,11 @@ async function AuthenticatedCartPage() {
       <Breadcrumbs
         items={[
           { label: "Home", href: "/" },
-          { label: "Shopping bag" },
+          { label: "Cart" },
         ]}
       />
       <h1 className="mt-4 font-heading text-3xl font-medium sm:text-4xl">
-        Shopping bag
+        Cart Items
       </h1>
       <CartView />
     </main>

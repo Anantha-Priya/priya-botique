@@ -36,7 +36,7 @@ export function CartView() {
           <ShoppingBag className="size-10" aria-hidden="true" />
         </div>
         <h1 className="mt-6 font-heading text-3xl font-medium sm:text-4xl">
-          Your shopping bag is empty
+          Your cart is empty
         </h1>
         <p className="mt-3 text-muted-foreground">
           Discover our curated collection of artisanal clothing, jewellery, and accessories.
@@ -58,12 +58,12 @@ export function CartView() {
       {/* Items Section */}
       <section aria-labelledby="cart-items-heading">
         <h2 id="cart-items-heading" className="sr-only">
-          Shopping bag items
+          Cart Items
         </h2>
 
         <div className="flex items-center justify-between border-b border-border pb-4">
           <p className="text-sm text-muted-foreground">
-            {totalCount} {totalCount === 1 ? "item" : "items"} in your bag
+            {totalCount} {totalCount === 1 ? "item" : "items"} in your cart
           </p>
           <button
             type="button"
