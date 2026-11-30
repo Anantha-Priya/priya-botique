@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { contactMessageSchema } from "./contact-validation.ts";
+import { insertContactMessage, toContactMessageRow } from "./contact-database.ts";
 import { hasAllowedDeclaredSize, isHoneypotSubmission, readLimitedBody } from "./contact-request.ts";
 import { isContactRateLimited } from "./contact-rate-limit.ts";
 
@@ -13,7 +14,51 @@ const validMessage = {
 };
 
 test("contact form accepts valid submissions and normalizes optional order ID", () => {
-  assert.deepEqual(contactMessageSchema.parse(validMessage), { ...validMessage, orderId: null });
+  const parsed = contactMessageSchema.parse(validMessage);
+  assert.deepEqual(parsed, { ...validMessage, orderId: null });
+  assert.deepEqual(contactMessageSchema.parse(parsed), parsed);
+});
+
+test("customer details shown in the reported form pass the shared schema", () => {
+  assert.equal(contactMessageSchema.safeParse({
+    fullName: "Shiney",
+    email: "shiney123@gmail.com",
+    subject: "Order Enquiry",
+    orderId: "",
+    message: "Please help me with my recent order.",
+  }).success, true);
+});
+
+test("validated contact data maps to the Supabase table column names", () => {
+  const message = contactMessageSchema.parse(validMessage);
+  assert.deepEqual(toContactMessageRow(message), {
+    full_name: "Priya Customer",
+    email: "customer@example.com",
+    subject: "Order Enquiry",
+    order_id: null,
+    message: "I would like to ask about an order.",
+  });
+});
+
+test("contact database writer success and errors are returned to the caller", async () => {
+  const message = contactMessageSchema.parse(validMessage);
+  let insertedRow;
+  const success = await insertContactMessage({
+    insert(row) {
+      insertedRow = row;
+      return Promise.resolve({ error: null });
+    },
+  }, message);
+  assert.deepEqual(success, { error: null });
+  assert.equal(insertedRow.full_name, "Priya Customer");
+
+  const databaseError = new Error("database unavailable");
+  const failure = await insertContactMessage({
+    insert() {
+      return Promise.resolve({ error: databaseError });
+    },
+  }, message);
+  assert.equal(failure.error, databaseError);
 });
 
 test("contact form rejects missing required fields and invalid email/subject", () => {

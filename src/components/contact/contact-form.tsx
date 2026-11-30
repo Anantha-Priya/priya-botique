@@ -9,13 +9,14 @@ type FieldErrors = Partial<Record<FieldName, string>>;
 
 export function ContactForm() {
   const formRef = useRef<HTMLFormElement>(null);
+  const submissionLock = useRef(false);
   const [pending, setPending] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [notice, setNotice] = useState<{ kind: "success" | "error"; text: string } | null>(null);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending) return;
+    if (submissionLock.current) return;
     setNotice(null);
 
     const formData = new FormData(event.currentTarget);
@@ -38,6 +39,7 @@ export function ContactForm() {
     }
 
     setErrors({});
+    submissionLock.current = true;
     setPending(true);
     try {
       const response = await fetch("/api/contact", {
@@ -45,8 +47,21 @@ export function ContactForm() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ ...parsed.data, website: formData.get("website") ?? "" }),
       });
-      const result = await response.json().catch(() => null) as { error?: string } | null;
-      if (!response.ok) throw new Error(result?.error ?? "Your message could not be sent. Please try again.");
+      const result = await response.json().catch(() => null) as {
+        error?: string;
+        errors?: Record<string, string>;
+      } | null;
+      if (!response.ok) {
+        if (result?.errors) {
+          const serverErrors: FieldErrors = {};
+          for (const field of ["fullName", "email", "subject", "orderId", "message"] as const) {
+            const message = result.errors[field];
+            if (typeof message === "string") serverErrors[field] = message;
+          }
+          setErrors(serverErrors);
+        }
+        throw new Error(result?.error ?? "Your message could not be sent. Please try again.");
+      }
 
       formRef.current?.reset();
       setNotice({ kind: "success", text: "Thank you. Your message has been received." });
@@ -56,6 +71,7 @@ export function ContactForm() {
         text: error instanceof Error ? error.message : "Your message could not be sent. Please try again.",
       });
     } finally {
+      submissionLock.current = false;
       setPending(false);
     }
   }

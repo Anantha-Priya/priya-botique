@@ -12,21 +12,21 @@ const contactCards = [
   {
     title: "Email Support",
     icon: Mail,
-    value: process.env.CONTACT_SUPPORT_EMAIL?.trim() ?? "",
+    value: process.env.CONTACT_SUPPORT_EMAIL?.trim() || "priyasolairaj133@gmail.com",
     fallback: "Please use the enquiry form below.",
     kind: "email",
   },
   {
     title: "Phone Support",
     icon: Phone,
-    value: process.env.CONTACT_SUPPORT_PHONE?.trim() ?? "",
+    value: process.env.CONTACT_SUPPORT_PHONE?.trim() || "9876543221",
     fallback: "Please use the enquiry form below.",
     kind: "phone",
   },
   {
     title: "Customer Support Hours",
     icon: Clock3,
-    value: process.env.CONTACT_SUPPORT_HOURS?.trim() ?? "",
+    value: process.env.CONTACT_SUPPORT_HOURS?.trim() || "Monday – Saturday\n9:00 AM – 6:00 PM",
     fallback: "Please use the enquiry form below.",
     kind: "hours",
   },
@@ -56,7 +56,7 @@ export default function ContactPage() {
               <article key={title} className="flex min-h-44 flex-col items-center justify-center rounded-2xl border border-border bg-card p-6 text-center shadow-(--shadow-card)">
                 <span className="flex size-12 items-center justify-center rounded-full bg-brand-beige/60 text-brand-burgundy"><Icon className="size-5" aria-hidden="true" /></span>
                 <h2 className="mt-4 font-heading text-lg font-medium text-foreground">{title}</h2>
-                {href ? <Link href={href} className="mt-2 break-all text-sm text-brand-burgundy underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-burgundy">{value}</Link> : <p className="mt-2 text-sm leading-6 text-muted-foreground">{value || fallback}</p>}
+                {href ? <Link href={href} className="mt-2 break-all text-sm text-brand-burgundy underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-burgundy">{value}</Link> : <p className="mt-2 whitespace-pre-line text-sm leading-6 text-muted-foreground">{value || fallback}</p>}
               </article>
             );
           })}
@@ -65,7 +65,7 @@ export default function ContactPage() {
             <span className="flex size-12 items-center justify-center rounded-full bg-white/80 text-brand-burgundy"><MessageCircle className="size-5" aria-hidden="true" /></span>
             <h2 className="mt-4 font-heading text-lg font-medium text-foreground">Quick Support</h2>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">Send your question through our customer enquiry form.</p>
-            <Link href="#send-message" className="mt-3 inline-flex min-h-9 items-center rounded-md px-3 text-sm font-semibold text-brand-burgundy underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-burgundy">Write to us</Link>
+            <Link href="#send-message" className="mt-3 inline-flex min-h-9 items-center rounded-md px-3 text-sm font-semibold text-brand-burgundy underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-burgundy">Write to Us</Link>
           </article>
         </div>
       </section>

@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { isSameSiteRequest } from "@/lib/admin/is-same-site-request";
 import { isContactRateLimited } from "@/lib/contact-rate-limit";
 import { isHoneypotSubmission, readLimitedBody } from "@/lib/contact-request";
+import { insertContactMessage } from "@/lib/contact-database";
 import { contactMessageSchema } from "@/lib/contact-validation";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -44,12 +45,16 @@ export async function POST(request: NextRequest) {
     const errors = Object.fromEntries(
       parsed.error.issues.map((issue) => [String(issue.path[0] ?? "form"), issue.message]),
     );
-    return NextResponse.json({ error: "Check the form fields and try again.", errors }, { status: 400 });
+    const error = parsed.error.issues[0]?.message ?? "Check the form fields and try again.";
+    return NextResponse.json({ error, errors }, { status: 400 });
   }
 
   try {
     const supabase = createAdminClient();
-    const { error } = await supabase.from("contact_messages").insert(parsed.data);
+    const { error } = await insertContactMessage(
+      supabase.from("contact_messages"),
+      parsed.data,
+    );
     if (error) throw error;
   } catch {
     console.error("Unable to save a customer contact enquiry.");
