@@ -72,6 +72,7 @@ export async function POST(request: NextRequest) {
         color: data.color,
       },
       base_price: data.price,
+      compare_at_price: data.compareAtPrice ?? null,
       is_active: data.isActive,
     })
     .select("id,name,slug")

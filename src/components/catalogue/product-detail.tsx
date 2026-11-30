@@ -101,6 +101,10 @@ export function ProductDetail({ product }: { product: ProductDetail }) {
   const compareAt = product.compare_at_price
     ? Number(product.compare_at_price)
     : null;
+  const discountPct =
+    compareAt !== null && compareAt > effectivePrice && effectivePrice > 0
+      ? Math.round(((compareAt - effectivePrice) / compareAt) * 100)
+      : null;
 
   const displayMaterial =
     product.fabric ||
@@ -264,15 +268,27 @@ export function ProductDetail({ product }: { product: ProductDetail }) {
         <h1 className="mt-3 font-heading text-4xl font-medium sm:text-5xl">
           {product.name}
         </h1>
-        <div className="mt-5 flex flex-wrap items-baseline gap-3">
-          <p className="text-2xl font-semibold text-brand-burgundy">
-            {formatINR(effectivePrice)}
-          </p>
-          {compareAt !== null && compareAt > effectivePrice ? (
-            <p className="text-sm text-muted-foreground line-through">
-              {formatINR(compareAt)}
+        <div className="mt-5">
+          <div className="flex flex-wrap items-baseline gap-3">
+            <p className="text-2xl font-semibold text-brand-burgundy">
+              {formatINR(effectivePrice)}
             </p>
-          ) : null}
+            {compareAt !== null && compareAt > effectivePrice ? (
+              <>
+                <p className="text-sm text-muted-foreground line-through">
+                  {formatINR(compareAt)}
+                </p>
+                {discountPct !== null ? (
+                  <span className="rounded-full bg-brand-burgundy px-3 py-0.5 text-xs font-bold text-white">
+                    {discountPct}% OFF
+                  </span>
+                ) : null}
+              </>
+            ) : null}
+          </div>
+          <p className="mt-1.5 text-xs text-muted-foreground">
+            Inclusive of all applicable taxes.
+          </p>
         </div>
         {product.description ? (
           <p className="mt-6 whitespace-pre-line text-base leading-7 text-muted-foreground">

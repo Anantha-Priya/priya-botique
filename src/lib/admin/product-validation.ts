@@ -35,7 +35,17 @@ export const createProductSchema = z
     categorySlug: z.enum(PRODUCT_CATEGORY_SLUGS),
     name: z.string().trim().min(2, "Product name must be at least 2 characters.").max(160),
     description: z.string().trim().max(4000).default(""),
-    price: z.coerce.number().min(0, "Price must be 0 or more.").max(10000000),
+    price: z.coerce
+      .number()
+      .min(1, "Selling price must be greater than zero.")
+      .max(10000000),
+    compareAtPrice: z.coerce
+      .number()
+      .min(0)
+      .max(10000000)
+      .nullable()
+      .optional()
+      .transform((v) => (v === 0 ? null : (v ?? null))),
     material: z.string().trim().min(1, "Material is required.").max(120),
     color: z.string().trim().min(1, "Colour is required.").max(80),
     isActive: z.boolean().default(true),
@@ -43,6 +53,22 @@ export const createProductSchema = z
     sizeStocks: z.array(clothingSizeStockSchema).optional(),
   })
   .superRefine((data, ctx) => {
+    if (data.price <= 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["price"],
+        message: "Selling price must be greater than zero.",
+      });
+    }
+    if (data.compareAtPrice !== null && data.compareAtPrice !== undefined) {
+      if (data.compareAtPrice <= data.price) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["compareAtPrice"],
+          message: "Original price must be greater than the selling price.",
+        });
+      }
+    }
     if (data.categorySlug === "clothing") {
       const enabledSizes = (data.sizeStocks ?? []).filter((item) => item.enabled);
       if (enabledSizes.length === 0) {

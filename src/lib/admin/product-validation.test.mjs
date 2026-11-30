@@ -60,3 +60,77 @@ test("jewellery and accessories do not require clothing sizes", () => {
   });
   assert.equal(accessories.success, true);
 });
+
+test("pricing validation enforces mandatory selling price > 0 and optional original price > selling price", () => {
+  // 1. Only selling price
+  const onlySelling = createProductSchema.safeParse({
+    categorySlug: "accessories",
+    name: "Silk Stole",
+    price: 1999,
+    material: "Silk",
+    color: "Ivory",
+    stockQuantity: 5,
+  });
+  assert.equal(onlySelling.success, true);
+  assert.equal(onlySelling.data.compareAtPrice, null);
+
+  // 2. Selling price + valid original price
+  const withDiscount = createProductSchema.safeParse({
+    categorySlug: "accessories",
+    name: "Silk Stole",
+    price: 1999,
+    compareAtPrice: 2499,
+    material: "Silk",
+    color: "Ivory",
+    stockQuantity: 5,
+  });
+  assert.equal(withDiscount.success, true);
+  assert.equal(withDiscount.data.compareAtPrice, 2499);
+
+  // 3. Removing discount (null)
+  const removedDiscount = createProductSchema.safeParse({
+    categorySlug: "accessories",
+    name: "Silk Stole",
+    price: 1999,
+    compareAtPrice: null,
+    material: "Silk",
+    color: "Ivory",
+    stockQuantity: 5,
+  });
+  assert.equal(removedDiscount.success, true);
+  assert.equal(removedDiscount.data.compareAtPrice, null);
+
+  // 4. Reject selling price <= 0
+  const zeroPrice = createProductSchema.safeParse({
+    categorySlug: "accessories",
+    name: "Silk Stole",
+    price: 0,
+    material: "Silk",
+    color: "Ivory",
+    stockQuantity: 5,
+  });
+  assert.equal(zeroPrice.success, false);
+
+  // 5. Reject original price <= selling price
+  const equalOriginal = createProductSchema.safeParse({
+    categorySlug: "accessories",
+    name: "Silk Stole",
+    price: 1999,
+    compareAtPrice: 1999,
+    material: "Silk",
+    color: "Ivory",
+    stockQuantity: 5,
+  });
+  assert.equal(equalOriginal.success, false);
+
+  const lowerOriginal = createProductSchema.safeParse({
+    categorySlug: "accessories",
+    name: "Silk Stole",
+    price: 1999,
+    compareAtPrice: 1500,
+    material: "Silk",
+    color: "Ivory",
+    stockQuantity: 5,
+  });
+  assert.equal(lowerOriginal.success, false);
+});

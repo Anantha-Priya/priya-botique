@@ -23,6 +23,7 @@ export interface CatalogueProduct {
   name: string;
   description: string;
   base_price: string | number;
+  compare_at_price: string | number | null;
   categories: Pick<CatalogueCategory, "name" | "slug">;
   product_images: {
     image_url: string;
@@ -104,6 +105,7 @@ function buildProductQuery(
     "name",
     "description",
     "base_price",
+    "compare_at_price",
     "categories!inner(name,slug)",
     "product_images(image_url,alt_text,sort_order,is_primary)",
     variantRelation,
@@ -288,6 +290,7 @@ export async function getRelatedProducts(
         "name",
         "description",
         "base_price",
+        "compare_at_price",
         "categories!inner(name,slug)",
         "product_images(image_url,alt_text,sort_order,is_primary)",
         "product_variants(size,color,stock_quantity)",
@@ -321,6 +324,7 @@ export async function searchProducts(
     "name",
     "description",
     "base_price",
+    "compare_at_price",
     "categories!inner(name,slug)",
     "product_images(image_url,alt_text,sort_order,is_primary)",
     "product_variants(size,color,stock_quantity)",
@@ -409,6 +413,7 @@ export async function getPinnedNewArrivals(
         "name",
         "description",
         "base_price",
+        "compare_at_price",
         "categories!inner(name,slug)",
         "product_images(image_url,alt_text,sort_order,is_primary)",
         "product_variants(size,color,stock_quantity)",

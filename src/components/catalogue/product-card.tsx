@@ -13,6 +13,14 @@ export function ProductCard({ product }: { product: CatalogueProduct }) {
       first.sort_order - second.sort_order,
   )[0];
   const price = Number(product.base_price);
+  const compareAt =
+    product.compare_at_price !== null && product.compare_at_price !== undefined
+      ? Number(product.compare_at_price)
+      : null;
+  const discountPct =
+    compareAt !== null && compareAt > price && price > 0
+      ? Math.round(((compareAt - price) / compareAt) * 100)
+      : null;
   const inStock = product.product_variants.some(
     (variant) => variant.stock_quantity > 0,
   );
@@ -59,9 +67,21 @@ export function ProductCard({ product }: { product: CatalogueProduct }) {
             <h2 className="mt-1 text-base font-medium leading-6 group-hover:underline sm:text-lg">
               {product.name}
             </h2>
-            <p className="mt-2 font-semibold text-brand-burgundy">
-              {formatINR(price)}
-            </p>
+            <div className="mt-2 flex flex-wrap items-baseline gap-2">
+              <p className="font-semibold text-brand-burgundy">
+                {formatINR(price)}
+              </p>
+              {compareAt !== null && discountPct !== null ? (
+                <>
+                  <p className="text-sm text-muted-foreground line-through">
+                    {formatINR(compareAt)}
+                  </p>
+                  <span className="rounded-full bg-brand-burgundy px-2 py-0.5 text-[11px] font-bold text-white">
+                    {discountPct}% OFF
+                  </span>
+                </>
+              ) : null}
+            </div>
           </div>
         </Link>
         <div className="absolute top-3 right-3 z-10">

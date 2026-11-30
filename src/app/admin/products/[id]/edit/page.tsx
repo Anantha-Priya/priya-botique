@@ -52,7 +52,7 @@ async function EditProductContent({ params }: EditProductPageProps) {
   const { data: product, error } = await supabase
     .from("products")
     .select(
-      "id,name,slug,description,fabric,attributes,base_price,is_active,categories(slug),product_images(id,image_url,alt_text,sort_order,is_primary),product_variants(id,size,color,attributes,stock_quantity,is_active,is_default)",
+      "id,name,slug,description,fabric,attributes,base_price,compare_at_price,is_active,categories(slug),product_images(id,image_url,alt_text,sort_order,is_primary),product_variants(id,size,color,attributes,stock_quantity,is_active,is_default)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -118,6 +118,10 @@ async function EditProductContent({ params }: EditProductPageProps) {
     slug: product.slug,
     description: product.description ?? "",
     price: Number(product.base_price),
+    compareAtPrice:
+      product.compare_at_price !== null && product.compare_at_price !== undefined
+        ? Number(product.compare_at_price)
+        : null,
     material,
     color,
     categorySlug,

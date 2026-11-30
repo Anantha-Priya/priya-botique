@@ -2,6 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { PasswordInput } from "@/components/ui/password-input";
 import { createClient } from "@/lib/supabase/client";
 import { getPostAuthPath } from "@/lib/auth-redirect";
 import {
@@ -122,13 +123,13 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
       {(mode === "login" || mode === "register" || mode === "reset") ? (
         <label className="grid gap-1.5 text-sm">
           {mode === "reset" ? "New password" : "Password"}
-          <input name="password" type="password" minLength={mode === "login" ? 1 : 8} autoComplete={mode === "login" ? "current-password" : "new-password"} required className="min-h-11 rounded-md border border-border bg-white px-3" />
+          <PasswordInput name="password" minLength={mode === "login" ? 1 : 8} autoComplete={mode === "login" ? "current-password" : "new-password"} required />
         </label>
       ) : null}
       {(mode === "register" || mode === "reset") ? (
         <label className="grid gap-1.5 text-sm">
           Confirm password
-          <input name="confirmPassword" type="password" minLength={8} autoComplete="new-password" required className="min-h-11 rounded-md border border-border bg-white px-3" />
+          <PasswordInput name="confirmPassword" minLength={8} autoComplete="new-password" required />
         </label>
       ) : null}
       {error ? <p role="alert" className="text-sm text-red-700">{error}</p> : null}

@@ -40,6 +40,7 @@ export interface EditableProductData {
   slug: string;
   description: string;
   price: number;
+  compareAtPrice: number | null;
   material: string;
   color: string;
   categorySlug: ProductCategorySlug;
@@ -167,6 +168,9 @@ export function ProductForm({
   const [description, setDescription] = useState(initialProduct?.description ?? "");
   const [price, setPrice] = useState(
     initialProduct ? String(initialProduct.price) : "",
+  );
+  const [compareAtPrice, setCompareAtPrice] = useState(
+    initialProduct?.compareAtPrice != null ? String(initialProduct.compareAtPrice) : "",
   );
   const [material, setMaterial] = useState(initialProduct?.material ?? "");
   const [color, setColor] = useState(initialProduct?.color ?? "");
@@ -358,9 +362,17 @@ export function ProductForm({
     }
 
     const numericPrice = Number(price);
-    if (!Number.isFinite(numericPrice) || numericPrice < 0) {
-      setError("Enter a valid price in INR.");
+    if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
+      setError("Selling price must be greater than zero.");
       return;
+    }
+
+    const numericCompareAt = compareAtPrice.trim() === "" ? null : Number(compareAtPrice);
+    if (numericCompareAt !== null) {
+      if (!Number.isFinite(numericCompareAt) || numericCompareAt <= numericPrice) {
+        setError("Original price must be greater than the selling price.");
+        return;
+      }
     }
 
     setSubmitting(true);
@@ -371,6 +383,7 @@ export function ProductForm({
         name: name.trim(),
         description: description.trim(),
         price: numericPrice,
+        compareAtPrice: numericCompareAt,
         material: material.trim(),
         color: color.trim(),
         isActive,
@@ -470,6 +483,7 @@ export function ProductForm({
         setName("");
         setDescription("");
         setPrice("");
+        setCompareAtPrice("");
         setMaterial("");
         setColor("");
         setStockQuantity("10");
@@ -786,26 +800,98 @@ export function ProductForm({
             />
           </label>
 
-          <label className="grid gap-1.5 text-sm font-medium text-foreground">
-            <span>
-              Product Price (INR)
-              {price && Number.isFinite(Number(price)) ? (
-                <span className="ml-2 text-xs font-normal text-muted-foreground">
-                  ({formatINR(Number(price))})
+          <div className="grid gap-1.5 text-sm font-medium text-foreground sm:col-span-2">
+            <p className="font-semibold text-foreground">Pricing</p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {/* Selling Price — mandatory */}
+              <label className="grid gap-1.5 text-sm font-medium text-foreground">
+                <span>
+                  Selling Price ₹ <span className="text-brand-burgundy">*</span>
+                  {price && Number.isFinite(Number(price)) && Number(price) > 0 ? (
+                    <span className="ml-2 text-xs font-normal text-muted-foreground">
+                      ({formatINR(Number(price))})
+                    </span>
+                  ) : null}
                 </span>
-              ) : null}
-            </span>
-            <input
-              type="number"
-              min="0"
-              step="1"
-              value={price}
-              onChange={(event) => setPrice(event.target.value)}
-              required
-              placeholder="e.g. 4990"
-              className="min-h-11 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
-            />
-          </label>
+                <input
+                  type="number"
+                  min="1"
+                  step="1"
+                  value={price}
+                  onChange={(event) => setPrice(event.target.value)}
+                  required
+                  placeholder="e.g. 1999"
+                  className="min-h-11 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                />
+                <span className="text-xs text-muted-foreground">
+                  The actual amount customers pay. Required.
+                </span>
+              </label>
+
+              {/* Original Price — optional */}
+              <label className="grid gap-1.5 text-sm font-medium text-foreground">
+                <span>
+                  Original Price ₹{" "}
+                  <span className="text-xs font-normal text-muted-foreground">(Optional — for discount)</span>
+                  {compareAtPrice && Number.isFinite(Number(compareAtPrice)) && Number(compareAtPrice) > 0 ? (
+                    <span className="ml-2 text-xs font-normal text-muted-foreground">
+                      ({formatINR(Number(compareAtPrice))})
+                    </span>
+                  ) : null}
+                </span>
+                <input
+                  type="number"
+                  min="1"
+                  step="1"
+                  value={compareAtPrice}
+                  onChange={(event) => setCompareAtPrice(event.target.value)}
+                  placeholder="e.g. 2499"
+                  className="min-h-11 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
+                />
+                <span className="text-xs text-muted-foreground">
+                  Leave empty if no discount. Must be greater than selling price.
+                </span>
+              </label>
+            </div>
+
+            {/* Live discount preview */}
+            {(() => {
+              const sp = Number(price);
+              const op = Number(compareAtPrice);
+              if (
+                compareAtPrice.trim() !== "" &&
+                Number.isFinite(sp) && sp > 0 &&
+                Number.isFinite(op) && op > sp
+              ) {
+                const pct = Math.round(((op - sp) / op) * 100);
+                return (
+                  <div className="mt-1 flex flex-wrap items-center gap-2 rounded-lg border border-brand-burgundy/20 bg-brand-beige/40 px-4 py-2.5">
+                    <span className="text-sm font-semibold text-brand-burgundy">
+                      {formatINR(sp)}
+                    </span>
+                    <span className="text-sm text-muted-foreground line-through">
+                      {formatINR(op)}
+                    </span>
+                    <span className="rounded-full bg-brand-burgundy px-2.5 py-0.5 text-xs font-bold text-white">
+                      {pct}% OFF
+                    </span>
+                    <span className="text-xs text-muted-foreground">— customer preview</span>
+                  </div>
+                );
+              }
+              if (
+                compareAtPrice.trim() !== "" &&
+                Number.isFinite(op) && Number.isFinite(sp) && op <= sp && sp > 0
+              ) {
+                return (
+                  <p className="mt-1 text-xs text-destructive">
+                    Original price must be greater than the selling price.
+                  </p>
+                );
+              }
+              return null;
+            })()}
+          </div>
 
           <label className="grid gap-1.5 text-sm font-medium text-foreground">
             Material

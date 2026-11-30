@@ -81,6 +81,7 @@ export async function PATCH(
         color: data.color,
       },
       base_price: data.price,
+      compare_at_price: data.compareAtPrice ?? null,
       is_active: data.isActive,
     })
     .eq("id", id)
