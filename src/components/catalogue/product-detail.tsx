@@ -2,12 +2,14 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { ChevronLeft, ChevronRight, Minus, Plus } from "lucide-react";
 import { useState } from "react";
 import { formatINR } from "@/lib/format-currency";
 import { optimizeCloudinaryImageUrl } from "@/lib/cloudinary-image";
 import { productShippingSummary } from "@/lib/policy-content";
 import { useCartStore } from "@/stores/cart-store";
+import { useAuthRequired } from "@/components/auth/auth-required-provider";
 import { WishlistButton } from "@/components/catalogue/wishlist-button";
 import {
   findMatchingVariant,
@@ -25,6 +27,8 @@ function attributeLabel(key: string): string {
 }
 
 export function ProductDetail({ product }: { product: ProductDetail }) {
+  const pathname = usePathname();
+  const { requireAuthentication } = useAuthRequired();
   const categorySlug = product.categories.slug.toLowerCase();
   const isClothing = categorySlug === "clothing";
 
@@ -141,7 +145,9 @@ export function ProductDetail({ product }: { product: ProductDetail }) {
     setSelectedImage(sortedImages[nextIndex]?.image_url ?? selectedImage);
   }
 
-  function handleAddToCart() {
+  async function handleAddToCart() {
+    if (!(await requireAuthentication(pathname))) return;
+
     if (!selectedVariant) {
       setMessage("Please select an available variant.");
       return;

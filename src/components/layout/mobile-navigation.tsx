@@ -2,6 +2,7 @@
 
 import { Menu } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { NavigationLink } from "@/components/layout/navigation-link";
 import { Button } from "@/components/ui/button";
@@ -18,8 +19,11 @@ import { brand } from "@/lib/brand";
 import { useCartStore } from "@/stores/cart-store";
 import { useWishlistStore } from "@/stores/wishlist-store";
 import { useIsClient } from "@/hooks/use-is-client";
+import { useAuthRequired } from "@/components/auth/auth-required-provider";
 
 export function MobileNavigation() {
+  const router = useRouter();
+  const { isAuthenticated, requireAuthentication } = useAuthRequired();
   const [open, setOpen] = useState(false);
   const isClient = useIsClient();
   const cartCount = useCartStore((state) => state.getTotalItems());
@@ -67,9 +71,9 @@ export function MobileNavigation() {
               <ul className="space-y-1">
                 {utilityNavigation.map((item) => {
                   const badge =
-                    isClient && item.label === "Shopping bag" && cartCount > 0
+                    isClient && isAuthenticated && item.label === "Shopping bag" && cartCount > 0
                       ? cartCount
-                      : isClient && item.label === "Wishlist" && wishlistCount > 0
+                      : isClient && isAuthenticated && item.label === "Wishlist" && wishlistCount > 0
                         ? wishlistCount
                         : null;
 
@@ -77,8 +81,19 @@ export function MobileNavigation() {
                     <li key={item.href}>
                       <Link
                         href={item.href}
+                        prefetch={item.href === "/cart" || item.href === "/wishlist" ? false : undefined}
                         className="flex min-h-11 items-center justify-between rounded-md px-3 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground"
-                        onClick={closeMenu}
+                        onClick={(event) => {
+                          if (item.href === "/cart" || item.href === "/wishlist") {
+                            event.preventDefault();
+                            closeMenu();
+                            void requireAuthentication(item.href).then((allowed) => {
+                              if (allowed) router.push(item.href);
+                            });
+                            return;
+                          }
+                          closeMenu();
+                        }}
                       >
                         <span>{item.label}</span>
                         {badge !== null ? (

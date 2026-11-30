@@ -1,19 +1,28 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Heart, Search, ShoppingBag, UserRound } from "lucide-react";
 import { useCartStore } from "@/stores/cart-store";
 import { useWishlistStore } from "@/stores/wishlist-store";
 import { MobileNavigation } from "@/components/layout/mobile-navigation";
 import { useIsClient } from "@/hooks/use-is-client";
+import { useAuthRequired } from "@/components/auth/auth-required-provider";
 
 export function HeaderUtilityActions() {
+  const router = useRouter();
+  const { isAuthenticated, requireAuthentication } = useAuthRequired();
   const isClient = useIsClient();
   const cartItemsCount = useCartStore((state) => state.getTotalItems());
   const wishlistItemsCount = useWishlistStore((state) => state.getTotalItems());
 
-  const cartCount = isClient ? cartItemsCount : 0;
-  const wishlistCount = isClient ? wishlistItemsCount : 0;
+  const cartCount = isClient && isAuthenticated ? cartItemsCount : 0;
+  const wishlistCount = isClient && isAuthenticated ? wishlistItemsCount : 0;
+
+  async function openPrivatePage(event: React.MouseEvent, path: "/cart" | "/wishlist") {
+    event.preventDefault();
+    if (await requireAuthentication(path)) router.push(path);
+  }
 
   return (
     <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
@@ -38,6 +47,8 @@ export function HeaderUtilityActions() {
       {/* Wishlist */}
       <Link
         href="/wishlist"
+        prefetch={false}
+        onClick={(event) => void openPrivatePage(event, "/wishlist")}
         aria-label={`Wishlist (${wishlistCount} ${wishlistCount === 1 ? "item" : "items"})`}
         className="relative inline-flex size-11 items-center justify-center rounded-full text-foreground transition-colors hover:bg-secondary hover:text-primary"
       >
@@ -55,6 +66,8 @@ export function HeaderUtilityActions() {
       {/* Shopping bag / Cart */}
       <Link
         href="/cart"
+        prefetch={false}
+        onClick={(event) => void openPrivatePage(event, "/cart")}
         aria-label={`Shopping bag (${cartCount} ${cartCount === 1 ? "item" : "items"})`}
         className="relative inline-flex size-11 items-center justify-center rounded-full text-foreground transition-colors hover:bg-secondary hover:text-primary"
       >

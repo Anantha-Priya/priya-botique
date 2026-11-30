@@ -43,7 +43,7 @@ export function CartView() {
         </p>
         <div className="mt-8">
           <Link
-            href="/shop"
+            href="/category/clothing"
             className="inline-flex min-h-12 items-center justify-center rounded-md bg-brand-burgundy px-8 text-sm font-semibold text-white transition-colors hover:bg-brand-burgundy/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             Explore collections
@@ -200,7 +200,7 @@ export function CartView() {
 
         <div className="mt-6 border-t border-border pt-4">
           <Link
-            href="/shop"
+            href="/category/clothing"
             className="inline-flex items-center gap-2 text-sm font-medium text-brand-burgundy hover:underline"
           >
             <span>&larr; Continue shopping</span>

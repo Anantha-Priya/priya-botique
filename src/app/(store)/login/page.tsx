@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AuthForm } from "@/components/auth/auth-form";
+import { AuthSwitchLink } from "@/components/auth/auth-switch-link";
 
 export const metadata: Metadata = { title: "Sign in" };
 
@@ -16,7 +17,9 @@ export default function LoginPage() {
         </div>
         <div className="mt-5 grid gap-2 text-sm">
           <Link className="text-brand-burgundy underline" href="/forgot-password">Forgot password?</Link>
-          <Link className="text-brand-burgundy underline" href="/register">Create a PRIYA account</Link>
+          <Suspense fallback={<Link className="text-brand-burgundy underline" href="/register">Create a PRIYA account</Link>}>
+            <AuthSwitchLink mode="register" className="text-brand-burgundy underline">Create a PRIYA account</AuthSwitchLink>
+          </Suspense>
         </div>
       </div>
     </main>

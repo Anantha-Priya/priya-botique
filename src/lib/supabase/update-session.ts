@@ -32,10 +32,15 @@ export async function updateSession(request: NextRequest) {
 
   const isProtectedAccountRoute =
     pathname === "/account" || pathname.startsWith("/account/");
+  const isProtectedShoppingRoute =
+    pathname === "/cart" ||
+    pathname.startsWith("/cart/") ||
+    pathname === "/wishlist" ||
+    pathname.startsWith("/wishlist/");
   const isAdminRoute =
     pathname === "/admin" || pathname.startsWith("/admin/");
 
-  if ((isProtectedAccountRoute || isAdminRoute) && !data.user) {
+  if ((isProtectedAccountRoute || isProtectedShoppingRoute || isAdminRoute) && !data.user) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";
     loginUrl.search = "";

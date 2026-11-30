@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { AuthForm } from "@/components/auth/auth-form";
+import { AuthSwitchLink } from "@/components/auth/auth-switch-link";
 
 export const metadata: Metadata = { title: "Create account" };
 
@@ -14,7 +15,7 @@ export default function RegisterPage() {
         <div className="mt-6">
           <Suspense><AuthForm mode="register" /></Suspense>
         </div>
-        <p className="mt-5 text-sm">Already registered? <Link className="text-brand-burgundy underline" href="/login">Sign in</Link></p>
+        <p className="mt-5 text-sm">Already registered? <Suspense fallback={<Link className="text-brand-burgundy underline" href="/login">Sign in</Link>}><AuthSwitchLink mode="login" className="text-brand-burgundy underline">Sign in</AuthSwitchLink></Suspense></p>
       </div>
     </main>
   );

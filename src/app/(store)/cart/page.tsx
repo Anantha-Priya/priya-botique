@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { CartView } from "@/components/cart/cart-view";
 import { Breadcrumbs } from "@/components/catalogue/breadcrumbs";
+import { requireCustomer } from "@/lib/auth/require-customer";
 
 export const metadata: Metadata = {
   title: "Shopping bag",
@@ -8,6 +10,21 @@ export const metadata: Metadata = {
 };
 
 export default function CartPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
+          <p role="status" className="text-sm text-muted-foreground">Loading shopping bag...</p>
+        </main>
+      }
+    >
+      <AuthenticatedCartPage />
+    </Suspense>
+  );
+}
+
+async function AuthenticatedCartPage() {
+  await requireCustomer("/cart");
   return (
     <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
       <Breadcrumbs

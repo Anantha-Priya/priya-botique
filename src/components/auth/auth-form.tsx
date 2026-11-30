@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { getPostAuthPath } from "@/lib/auth-redirect";
 import {
   loginSchema,
   registerSchema,
@@ -50,12 +51,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           isAdmin = profile?.role === "admin";
         }
 
-        const next = searchParams.get("next");
-        if (isAdmin) {
-          router.push(next?.startsWith("/admin") ? next : "/admin/dashboard");
-        } else {
-          router.push(next?.startsWith("/account") ? next : "/account");
-        }
+        router.push(getPostAuthPath(searchParams.get("next"), isAdmin));
         router.refresh();
         return;
       }
@@ -72,12 +68,12 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           password: values.password,
           options: {
             data: { full_name: values.fullName },
-            emailRedirectTo: `${window.location.origin}/auth/callback`,
+            emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(searchParams.get("next") ?? "")}`,
           },
         });
         if (authError) throw authError;
         if (data.session) {
-          router.push("/account");
+          router.push(getPostAuthPath(searchParams.get("next"), false));
           router.refresh();
         } else {
           setMessage("Check your email to confirm your PRIYA account.");

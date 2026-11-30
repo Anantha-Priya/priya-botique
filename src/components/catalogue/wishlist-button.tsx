@@ -1,6 +1,7 @@
 "use client";
 
 import { Heart } from "lucide-react";
+import { useAuthRequired } from "@/components/auth/auth-required-provider";
 import { useWishlistStore } from "@/stores/wishlist-store";
 import { useIsClient } from "@/hooks/use-is-client";
 import { cn } from "@/lib/utils";
@@ -19,6 +20,7 @@ export function WishlistButton({
   showText = false,
   size = "md",
 }: WishlistButtonProps) {
+  const { requireAuthentication } = useAuthRequired();
   const isClient = useIsClient();
   const toggleItem = useWishlistStore((state) => state.toggleItem);
   const isInWishlist = useWishlistStore((state) => state.isInWishlist(item.productId));
@@ -31,9 +33,10 @@ export function WishlistButton({
     lg: "size-5",
   };
 
-  function handleClick(event: React.MouseEvent) {
+  async function handleClick(event: React.MouseEvent) {
     event.preventDefault();
     event.stopPropagation();
+    if (!(await requireAuthentication(`/products/${item.productSlug}`))) return;
     toggleItem(item);
   }
 

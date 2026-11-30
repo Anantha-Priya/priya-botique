@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { getPostAuthPath } from "@/lib/auth-redirect";
 
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
@@ -34,13 +35,7 @@ export async function GET(request: NextRequest) {
     isAdmin = profile?.role === "admin";
   }
 
-  const safeNext = isAdmin
-    ? next.startsWith("/admin")
-      ? next
-      : "/admin/dashboard"
-    : next.startsWith("/account")
-      ? next
-      : "/account";
+  const safeNext = getPostAuthPath(next, isAdmin);
 
   return NextResponse.redirect(new URL(safeNext, request.url));
 }
