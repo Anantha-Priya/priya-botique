@@ -8,7 +8,7 @@ import {
   type AdminProductListItem,
 } from "@/components/admin/admin-product-list";
 import { getDeletePermissionState } from "@/lib/admin/delete-permission";
-import { getAdminContext } from "@/lib/admin/get-admin-context";
+import { getAdminContextForRender } from "@/lib/admin/get-admin-context";
 
 export const metadata: Metadata = { title: "Manage New Arrivals" };
 
@@ -47,7 +47,7 @@ interface AdminProductRow {
 }
 
 async function AdminNewArrivalsContent() {
-  const { supabase, user, isAdmin } = await getAdminContext();
+  const { supabase, user, isAdmin } = await getAdminContextForRender();
 
   if (!user) {
     redirect("/login?next=%2Fadmin%2Fnew-arrivals");

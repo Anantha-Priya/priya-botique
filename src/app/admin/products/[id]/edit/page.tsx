@@ -8,7 +8,7 @@ import {
   type EditableProductData,
   type ExistingProductImage,
 } from "@/components/admin/product-create-form";
-import { getAdminContext } from "@/lib/admin/get-admin-context";
+import { getAdminContextForRender } from "@/lib/admin/get-admin-context";
 import {
   CLOTHING_SIZES,
   PRODUCT_CATEGORY_SLUGS,
@@ -40,7 +40,7 @@ export default function EditProductPage({ params }: EditProductPageProps) {
 
 async function EditProductContent({ params }: EditProductPageProps) {
   const { id } = await params;
-  const { supabase, user, isAdmin } = await getAdminContext();
+  const { supabase, user, isAdmin } = await getAdminContextForRender();
 
   if (!user) {
     redirect(`/login?next=${encodeURIComponent(`/admin/products/${id}/edit`)}`);

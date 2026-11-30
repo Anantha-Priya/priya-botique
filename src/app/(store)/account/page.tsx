@@ -1,14 +1,31 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { LogOut, PackagePlus } from "lucide-react";
-import { createClient } from "@/lib/supabase/server";
+import { createRenderClient } from "@/lib/supabase/render-server";
 import { ProfileForm } from "@/components/account/profile-form";
 import { AddressManager } from "@/components/account/address-manager";
 
 export const metadata: Metadata = { title: "My account" };
 
-export default async function AccountPage() {
-  const supabase = await createClient();
+export default function AccountPage() {
+  return (
+    <Suspense
+      fallback={
+        <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
+          <p role="status" className="text-sm text-muted-foreground">
+            Loading account...
+          </p>
+        </main>
+      }
+    >
+      <AccountContent />
+    </Suspense>
+  );
+}
+
+async function AccountContent() {
+  const supabase = await createRenderClient();
   const { data: userData } = await supabase.auth.getUser();
   const user = userData.user!;
 

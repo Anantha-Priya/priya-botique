@@ -13,7 +13,7 @@ import {
   Sparkles,
   Store,
 } from "lucide-react";
-import { getAdminContext } from "@/lib/admin/get-admin-context";
+import { getAdminContextForRender } from "@/lib/admin/get-admin-context";
 import { optimizeCloudinaryImageUrl } from "@/lib/cloudinary-image";
 import { formatINR } from "@/lib/format-currency";
 
@@ -52,7 +52,7 @@ interface DashboardProductRow {
 }
 
 async function AdminDashboardContent() {
-  const { supabase, user, isAdmin, fullName } = await getAdminContext();
+  const { supabase, user, isAdmin, fullName } = await getAdminContextForRender();
 
   if (!user) {
     redirect("/login?next=%2Fadmin%2Fdashboard");

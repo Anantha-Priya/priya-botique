@@ -22,10 +22,6 @@ const placeholderPages: Record<string, PlaceholderPage> = {
       description:
         "Customer support submissions are not available yet. This page is a placeholder, not a working support channel.",
     },
-    search: {
-      title: "Search",
-      description: "Product search will be available after the catalogue is added.",
-    },
     "policies/shipping": shippingPolicy,
     "policies/returns": returnsPolicy,
     "policies/privacy": {

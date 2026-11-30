@@ -1,9 +1,21 @@
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
+import { createRenderClient } from "@/lib/supabase/render-server";
 
 export async function getAdminContext() {
   const supabase = await createClient();
+  return getAdminContextFromClient(supabase);
+}
+
+export async function getAdminContextForRender() {
+  const supabase = await createRenderClient();
+  return getAdminContextFromClient(supabase);
+}
+
+async function getAdminContextFromClient(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+) {
   const {
     data: { user },
     error: userError,

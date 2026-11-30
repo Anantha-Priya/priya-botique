@@ -5,7 +5,7 @@ import { LogOut, ShieldCheck, UserRound } from "lucide-react";
 import { AdminDeletePermissionCard } from "@/components/admin/admin-delete-permission-card";
 import { AdminPasswordForm } from "@/components/admin/admin-password-form";
 import { getDeletePermissionState } from "@/lib/admin/delete-permission";
-import { getAdminContext } from "@/lib/admin/get-admin-context";
+import { getAdminContextForRender } from "@/lib/admin/get-admin-context";
 
 export const metadata: Metadata = { title: "Admin Profile" };
 
@@ -26,7 +26,7 @@ export default function AdminProfilePage() {
 }
 
 async function AdminProfileContent() {
-  const { user, isAdmin, fullName } = await getAdminContext();
+  const { user, isAdmin, fullName } = await getAdminContextForRender();
 
   if (!user) {
     redirect("/login?next=%2Fadmin%2Fprofile");

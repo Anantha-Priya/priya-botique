@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ProductImageUploader } from "@/components/admin/product-image-uploader";
-import { getAdminContext } from "@/lib/admin/get-admin-context";
+import { getAdminContextForRender } from "@/lib/admin/get-admin-context";
 
 export const metadata: Metadata = { title: "Product image uploads" };
 
@@ -23,7 +23,7 @@ export default function ProductImageAdminPage() {
 }
 
 async function ProductImageAdminContent() {
-  const { supabase, user, isAdmin } = await getAdminContext();
+  const { supabase, user, isAdmin } = await getAdminContextForRender();
 
   if (!user) {
     redirect("/login?next=%2Fadmin%2Fproduct-images");

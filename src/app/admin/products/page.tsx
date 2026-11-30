@@ -16,7 +16,7 @@ import {
   type AdminProductListItem,
 } from "@/components/admin/admin-product-list";
 import { getDeletePermissionState } from "@/lib/admin/delete-permission";
-import { getAdminContext } from "@/lib/admin/get-admin-context";
+import { getAdminContextForRender } from "@/lib/admin/get-admin-context";
 
 export const metadata: Metadata = { title: "Manage products" };
 
@@ -86,7 +86,7 @@ async function AdminProductsContent({
 }: {
   searchParams: Promise<{ page?: string }>;
 }) {
-  const { supabase, user, isAdmin } = await getAdminContext();
+  const { supabase, user, isAdmin } = await getAdminContextForRender();
 
   if (!user) {
     redirect("/login?next=%2Fadmin%2Fproducts");

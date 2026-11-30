@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ArrowLeft } from "lucide-react";
 import { ProductCreateForm } from "@/components/admin/product-create-form";
-import { getAdminContext } from "@/lib/admin/get-admin-context";
+import { getAdminContextForRender } from "@/lib/admin/get-admin-context";
 import {
   CATEGORY_LABELS,
   PRODUCT_CATEGORY_SLUGS,
@@ -34,7 +34,7 @@ export default function NewProductPage({ searchParams }: NewProductPageProps) {
 }
 
 async function NewProductContent({ searchParams }: NewProductPageProps) {
-  const { user, isAdmin } = await getAdminContext();
+  const { user, isAdmin } = await getAdminContextForRender();
   const params = await searchParams;
   const rawCategory = params.category ?? "clothing";
   const initialCategory: ProductCategorySlug = PRODUCT_CATEGORY_SLUGS.includes(

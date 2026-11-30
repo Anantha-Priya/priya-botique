@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/public";
 import type { CatalogueFilters } from "@/lib/catalogue-filters";
 
 export interface CatalogueCategory {
@@ -76,7 +76,7 @@ function throwQueryError(resource: string, message: string): never {
 }
 
 function buildProductQuery(
-  supabase: Awaited<ReturnType<typeof createClient>>,
+  supabase: ReturnType<typeof createPublicClient>,
   options: {
     filters: CatalogueFilters;
     categorySlug?: string;
@@ -172,7 +172,7 @@ function buildProductQuery(
 }
 
 export async function getActiveCategories(): Promise<CatalogueCategory[]> {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   const { data, error } = await supabase
     .from("categories")
     .select("id,name,slug,description,image_url")
@@ -190,7 +190,7 @@ export async function getActiveCategories(): Promise<CatalogueCategory[]> {
 export async function getActiveCategory(
   slug: string,
 ): Promise<CatalogueCategory | null> {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   const { data, error } = await supabase
     .from("categories")
     .select("id,name,slug,description,image_url")
@@ -207,7 +207,7 @@ export async function getActiveCategory(
 }
 
 export async function getActiveCollections(): Promise<CatalogueCollection[]> {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   const { data, error } = await supabase
     .from("collections")
     .select("id,name,slug,description,banner_url")
@@ -225,7 +225,7 @@ export async function getActiveCollections(): Promise<CatalogueCollection[]> {
 export async function getActiveCollection(
   slug: string,
 ): Promise<CatalogueCollection | null> {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   const { data, error } = await supabase
     .from("collections")
     .select("id,name,slug,description,banner_url")
@@ -244,7 +244,7 @@ export async function getActiveCollection(
 export async function getActiveProduct(
   slug: string,
 ): Promise<ProductDetail | null> {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   const { data, error } = await supabase
     .from("products")
     .select(
@@ -278,7 +278,7 @@ export async function getActiveProduct(
 export async function getRelatedProducts(
   product: Pick<ProductDetail, "id" | "categories">,
 ): Promise<CatalogueProduct[]> {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   const { data, error } = await supabase
     .from("products")
     .select(
@@ -308,10 +308,98 @@ export async function getRelatedProducts(
   return data ?? [];
 }
 
+export async function searchProducts(
+  query: string,
+  limit = 48,
+): Promise<CatalogueProduct[]> {
+  const supabase = createPublicClient();
+  const trimmed = query.trim().slice(0, 200);
+
+  const baseSelect = [
+    "id",
+    "slug",
+    "name",
+    "description",
+    "base_price",
+    "categories!inner(name,slug)",
+    "product_images(image_url,alt_text,sort_order,is_primary)",
+    "product_variants(size,color,stock_quantity)",
+  ].join(",");
+
+  if (!trimmed) {
+    // Empty query → return most recently added active products (browse state)
+    const { data, error } = await supabase
+      .from("products")
+      .select(baseSelect)
+      .eq("is_active", true)
+      .eq("categories.is_active", true)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(12)
+      .overrideTypes<CatalogueProduct[], { merge: false }>();
+
+    if (error) throwQueryError("recent products", error.message);
+    return data ?? [];
+  }
+
+  // Search products by name, description, fabric
+  const productSearchPromise = supabase
+    .from("products")
+    .select(baseSelect)
+    .eq("is_active", true)
+    .eq("categories.is_active", true)
+    .or(
+      `name.ilike.%${trimmed}%,description.ilike.%${trimmed}%,fabric.ilike.%${trimmed}%`,
+    )
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(limit)
+    .overrideTypes<CatalogueProduct[], { merge: false }>();
+
+  // Find categories matching the query name
+  const categorySearchPromise = supabase
+    .from("categories")
+    .select("slug")
+    .eq("is_active", true)
+    .ilike("name", `%${trimmed}%`);
+
+  const [{ data: productData, error: productError }, { data: catData }] =
+    await Promise.all([productSearchPromise, categorySearchPromise]);
+
+  if (productError) throwQueryError("search products", productError.message);
+
+  const productResults: CatalogueProduct[] = productData ?? [];
+  const foundIds = new Set(productResults.map((p) => p.id));
+
+  // If category names matched, also fetch products in those categories
+  const catSlugs = (catData ?? []).map((c) => c.slug);
+  if (catSlugs.length > 0) {
+    const { data: catProducts } = await supabase
+      .from("products")
+      .select(baseSelect)
+      .eq("is_active", true)
+      .eq("categories.is_active", true)
+      .in("categories.slug", catSlugs)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .limit(limit)
+      .overrideTypes<CatalogueProduct[], { merge: false }>();
+
+    for (const product of catProducts ?? []) {
+      if (!foundIds.has(product.id)) {
+        productResults.push(product);
+        foundIds.add(product.id);
+      }
+    }
+  }
+
+  return productResults.slice(0, limit);
+}
+
 export async function getPinnedNewArrivals(
   limit = 12,
 ): Promise<CatalogueProduct[]> {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   const { data, error } = await supabase
     .from("products")
     .select(
@@ -351,7 +439,7 @@ export async function getCatalogueProducts(options: {
   collectionSlug?: string;
   pinnedOnly?: boolean;
 }): Promise<CataloguePageData & { redirectPage?: number }> {
-  const supabase = await createClient();
+  const supabase = createPublicClient();
   const { filters } = options;
   const from = (filters.page - 1) * pageSize;
   const { data, error, count } = await buildProductQuery(supabase, options)
