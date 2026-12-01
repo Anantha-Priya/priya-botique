@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { getAdminContext } from "@/lib/admin/get-admin-context";
 import { isSameSiteRequest } from "@/lib/admin/is-same-site-request";
+import { revalidatePublicCatalogue } from "@/lib/catalogue-cache";
 import {
   createProductSchema,
   slugifyProductName,
@@ -130,11 +131,15 @@ export async function POST(request: NextRequest) {
 
   if (variantError) {
     await admin.supabase.from("products").delete().eq("id", product.id);
+    // The inserted row may have been observed by a concurrent catalogue read
+    // before cleanup completed, so expire any result cached during that window.
+    revalidatePublicCatalogue();
     return NextResponse.json(
       { error: `Unable to save product stock variants: ${variantError.message}` },
       { status: 500 },
     );
   }
 
+  revalidatePublicCatalogue();
   return NextResponse.json({ product }, { status: 201 });
 }

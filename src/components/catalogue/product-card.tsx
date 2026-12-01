@@ -1,9 +1,8 @@
-import Image from "next/image";
 import Link from "next/link";
 import { ImageOff } from "lucide-react";
+import { CloudinaryImage } from "@/components/cloudinary-image";
 import { WishlistButton } from "@/components/catalogue/wishlist-button";
 import { formatINR } from "@/lib/format-currency";
-import { optimizeCloudinaryImageUrl } from "@/lib/cloudinary-image";
 import type { CatalogueProduct } from "@/lib/catalogue";
 
 export function ProductCard({ product }: { product: CatalogueProduct }) {
@@ -34,15 +33,15 @@ export function ProductCard({ product }: { product: CatalogueProduct }) {
       <div className="group relative">
         <Link
           href={`/products/${product.slug}`}
+          prefetch={false}
           className="block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
         >
           <div className="relative aspect-[4/5] overflow-hidden rounded-xl bg-brand-beige">
             {image ? (
-              <Image
-                src={optimizeCloudinaryImageUrl(image.image_url)}
+              <CloudinaryImage
+                src={image.image_url}
                 alt={image.alt_text}
                 fill
-                unoptimized
                 sizes="(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 50vw"
                 className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
               />

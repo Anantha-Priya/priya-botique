@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { getAdminContext } from "@/lib/admin/get-admin-context";
 import { isSameSiteRequest } from "@/lib/admin/is-same-site-request";
+import { revalidatePublicCatalogue } from "@/lib/catalogue-cache";
 import {
   cloudinaryImageFormats,
   cloudinaryMaxImageBytes,
@@ -143,5 +144,6 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  revalidatePublicCatalogue();
   return NextResponse.json({ image: savedImage }, { status: 201 });
 }

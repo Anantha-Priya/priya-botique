@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
+import Image from "next/image";
 import { shippingPolicy, returnsPolicy } from "@/lib/policy-content";
 
 interface PlaceholderPage {
@@ -62,10 +63,16 @@ async function PlaceholderContent({ params }: PlaceholderRouteProps) {
   if (segments.join("/") === "about") {
     return (
       <main className="relative min-h-screen">
-        <div
-          className="absolute inset-0 bg-cover bg-center"
-          style={{ backgroundImage: "url('/images/south-indian-bridal-editorial.jpg')" }}
-        />
+        <div className="absolute inset-0">
+          <Image
+            src="/images/south-indian-bridal-editorial.jpg"
+            alt=""
+            fill
+            sizes="100vw"
+            loading="lazy"
+            className="object-cover object-center"
+          />
+        </div>
         <div className="absolute inset-0 bg-white/70" />
         <div className="relative mx-auto flex min-h-screen max-w-3xl flex-col justify-center px-6 py-16">
           <p className="text-xs font-semibold uppercase tracking-[0.22em] text-brand-burgundy">

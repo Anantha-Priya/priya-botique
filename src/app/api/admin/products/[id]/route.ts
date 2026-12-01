@@ -5,6 +5,7 @@ import { z } from "zod";
 import { getDeletePermissionState } from "@/lib/admin/delete-permission";
 import { getAdminContext } from "@/lib/admin/get-admin-context";
 import { isSameSiteRequest } from "@/lib/admin/is-same-site-request";
+import { revalidatePublicCatalogue } from "@/lib/catalogue-cache";
 import { updateProductSchema } from "@/lib/admin/product-validation";
 import { getCloudinaryServerClient } from "@/lib/cloudinary-server";
 
@@ -102,6 +103,7 @@ export async function PATCH(
     .eq("product_id", id);
 
   if (variantsFetchError) {
+    revalidatePublicCatalogue();
     return NextResponse.json(
       { error: "Product updated, but unable to load variants." },
       { status: 500 },
@@ -150,6 +152,7 @@ export async function PATCH(
           })
           .eq("id", match.id);
         if (varUpdateErr) {
+          revalidatePublicCatalogue();
           return NextResponse.json({ error: varUpdateErr.message }, { status: 500 });
         }
       } else {
@@ -167,6 +170,7 @@ export async function PATCH(
             is_default: isDefault,
           });
         if (varInsertErr) {
+          revalidatePublicCatalogue();
           return NextResponse.json({ error: varInsertErr.message }, { status: 500 });
         }
       }
@@ -204,6 +208,7 @@ export async function PATCH(
         })
         .eq("id", stdVariant.id);
       if (stdUpdateErr) {
+        revalidatePublicCatalogue();
         return NextResponse.json({ error: stdUpdateErr.message }, { status: 500 });
       }
     } else {
@@ -221,6 +226,7 @@ export async function PATCH(
           is_default: true,
         });
       if (stdInsertErr) {
+        revalidatePublicCatalogue();
         return NextResponse.json({ error: stdInsertErr.message }, { status: 500 });
       }
     }
@@ -235,6 +241,7 @@ export async function PATCH(
       .in("id", data.removeImageIds);
 
     if (removeImgErr) {
+      revalidatePublicCatalogue();
       return NextResponse.json(
         { error: `Unable to remove selected images: ${removeImgErr.message}` },
         { status: 500 },
@@ -273,6 +280,7 @@ export async function PATCH(
     }
   }
 
+  revalidatePublicCatalogue();
   return NextResponse.json({ product: updatedProduct });
 }
 
@@ -388,6 +396,8 @@ export async function DELETE(
       { status: 500 },
     );
   }
+
+  revalidatePublicCatalogue();
 
   // Safely clean up unshared Cloudinary assets after DB deletion succeeds
   const cloudinaryConfig = getCloudinaryServerClient();

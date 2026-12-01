@@ -1,11 +1,10 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
+import { CloudinaryImage } from "@/components/cloudinary-image";
 import { useCartStore } from "@/stores/cart-store";
 import { formatINR } from "@/lib/format-currency";
-import { optimizeCloudinaryImageUrl } from "@/lib/cloudinary-image";
 import { useIsClient } from "@/hooks/use-is-client";
 
 export function CartView() {
@@ -87,11 +86,10 @@ export function CartView() {
                     className="relative aspect-[4/5] size-24 shrink-0 overflow-hidden rounded-lg bg-brand-beige sm:size-32"
                   >
                     {item.imageUrl ? (
-                      <Image
-                        src={optimizeCloudinaryImageUrl(item.imageUrl)}
+                      <CloudinaryImage
+                        src={item.imageUrl}
                         alt={item.imageAlt || item.productName}
                         fill
-                        unoptimized
                         sizes="128px"
                         className="object-cover"
                       />

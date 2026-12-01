@@ -1,5 +1,6 @@
 import "server-only";
 
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { createRenderClient } from "@/lib/supabase/render-server";
 
@@ -8,10 +9,10 @@ export async function getAdminContext() {
   return getAdminContextFromClient(supabase);
 }
 
-export async function getAdminContextForRender() {
+export const getAdminContextForRender = cache(async () => {
   const supabase = await createRenderClient();
   return getAdminContextFromClient(supabase);
-}
+});
 
 async function getAdminContextFromClient(
   supabase: Awaited<ReturnType<typeof createClient>>,

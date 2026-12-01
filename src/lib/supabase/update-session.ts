@@ -3,6 +3,33 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseEnvironment } from "./env";
 
 export async function updateSession(request: NextRequest) {
+  const pathname = request.nextUrl.pathname;
+  const isProtectedAccountRoute =
+    pathname === "/account" || pathname.startsWith("/account/");
+  const isProtectedShoppingRoute =
+    pathname === "/cart" ||
+    pathname.startsWith("/cart/") ||
+    pathname === "/wishlist" ||
+    pathname.startsWith("/wishlist/");
+  const isAdminRoute = pathname === "/admin" || pathname.startsWith("/admin/");
+  const isProtectedRoute =
+    isProtectedAccountRoute || isProtectedShoppingRoute || isAdminRoute;
+  const hasSupabaseAuthCookie = request.cookies
+    .getAll()
+    .some(({ name }) => /^sb-.+-auth-token(?:\.\d+)?$/.test(name));
+
+  if (!hasSupabaseAuthCookie) {
+    if (isProtectedRoute) {
+      const loginUrl = request.nextUrl.clone();
+      loginUrl.pathname = "/login";
+      loginUrl.search = "";
+      loginUrl.searchParams.set("next", pathname);
+      return NextResponse.redirect(loginUrl);
+    }
+
+    return NextResponse.next({ request });
+  }
+
   const { url, publishableKey } = getSupabaseEnvironment();
   let response = NextResponse.next({ request });
 
@@ -27,40 +54,17 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  const { data } = await supabase.auth.getUser();
-  const pathname = request.nextUrl.pathname;
+  // getClaims verifies the JWT and keeps the SSR cookie-refresh flow current.
+  // Public requests without an auth cookie skip Supabase entirely above.
+  const { data, error } = await supabase.auth.getClaims();
+  const userId = data?.claims?.sub;
 
-  const isProtectedAccountRoute =
-    pathname === "/account" || pathname.startsWith("/account/");
-  const isProtectedShoppingRoute =
-    pathname === "/cart" ||
-    pathname.startsWith("/cart/") ||
-    pathname === "/wishlist" ||
-    pathname.startsWith("/wishlist/");
-  const isAdminRoute =
-    pathname === "/admin" || pathname.startsWith("/admin/");
-
-  if ((isProtectedAccountRoute || isProtectedShoppingRoute || isAdminRoute) && !data.user) {
+  if (isProtectedRoute && (error || typeof userId !== "string")) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";
     loginUrl.search = "";
     loginUrl.searchParams.set("next", pathname);
     return NextResponse.redirect(loginUrl);
-  }
-
-  if (isAdminRoute && data.user) {
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("role")
-      .eq("id", data.user.id)
-      .maybeSingle();
-
-    if (profile?.role !== "admin") {
-      const accountUrl = request.nextUrl.clone();
-      accountUrl.pathname = "/account";
-      accountUrl.search = "";
-      return NextResponse.redirect(accountUrl);
-    }
   }
 
   return response;

@@ -1,4 +1,11 @@
 import { createPublicClient } from "@/lib/supabase/public";
+import { cacheLife, cacheTag } from "next/cache";
+import {
+  CATALOGUE_CATEGORIES_TAG,
+  CATALOGUE_COLLECTIONS_TAG,
+  CATALOGUE_PRODUCTS_TAG,
+  NEW_ARRIVALS_TAG,
+} from "@/lib/catalogue-cache";
 import type { CatalogueFilters } from "@/lib/catalogue-filters";
 
 export interface CatalogueCategory {
@@ -174,6 +181,10 @@ function buildProductQuery(
 }
 
 export async function getActiveCategories(): Promise<CatalogueCategory[]> {
+  "use cache";
+  cacheLife("days");
+  cacheTag(CATALOGUE_CATEGORIES_TAG);
+
   const supabase = createPublicClient();
   const { data, error } = await supabase
     .from("categories")
@@ -192,6 +203,10 @@ export async function getActiveCategories(): Promise<CatalogueCategory[]> {
 export async function getActiveCategory(
   slug: string,
 ): Promise<CatalogueCategory | null> {
+  "use cache";
+  cacheLife("days");
+  cacheTag(CATALOGUE_CATEGORIES_TAG, `catalogue:category:${slug.slice(0, 220)}`);
+
   const supabase = createPublicClient();
   const { data, error } = await supabase
     .from("categories")
@@ -209,6 +224,10 @@ export async function getActiveCategory(
 }
 
 export async function getActiveCollections(): Promise<CatalogueCollection[]> {
+  "use cache";
+  cacheLife("days");
+  cacheTag(CATALOGUE_COLLECTIONS_TAG);
+
   const supabase = createPublicClient();
   const { data, error } = await supabase
     .from("collections")
@@ -227,6 +246,10 @@ export async function getActiveCollections(): Promise<CatalogueCollection[]> {
 export async function getActiveCollection(
   slug: string,
 ): Promise<CatalogueCollection | null> {
+  "use cache";
+  cacheLife("days");
+  cacheTag(CATALOGUE_COLLECTIONS_TAG, `catalogue:collection:${slug.slice(0, 210)}`);
+
   const supabase = createPublicClient();
   const { data, error } = await supabase
     .from("collections")
@@ -246,6 +269,10 @@ export async function getActiveCollection(
 export async function getActiveProduct(
   slug: string,
 ): Promise<ProductDetail | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(CATALOGUE_PRODUCTS_TAG, `catalogue:product:${slug.slice(0, 220)}`);
+
   const supabase = createPublicClient();
   const { data, error } = await supabase
     .from("products")
@@ -278,8 +305,13 @@ export async function getActiveProduct(
 }
 
 export async function getRelatedProducts(
-  product: Pick<ProductDetail, "id" | "categories">,
+  productId: string,
+  categorySlug: string,
 ): Promise<CatalogueProduct[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(CATALOGUE_PRODUCTS_TAG, `catalogue:category:${categorySlug.slice(0, 220)}`);
+
   const supabase = createPublicClient();
   const { data, error } = await supabase
     .from("products")
@@ -297,9 +329,9 @@ export async function getRelatedProducts(
       ].join(","),
     )
     .eq("is_active", true)
-    .eq("categories.slug", product.categories.slug)
+    .eq("categories.slug", categorySlug)
     .eq("categories.is_active", true)
-    .neq("id", product.id)
+    .neq("id", productId)
     .order("created_at", { ascending: false })
     .limit(4)
     .overrideTypes<CatalogueProduct[], { merge: false }>();
@@ -403,6 +435,10 @@ export async function searchProducts(
 export async function getPinnedNewArrivals(
   limit = 12,
 ): Promise<CatalogueProduct[]> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(CATALOGUE_PRODUCTS_TAG, NEW_ARRIVALS_TAG);
+
   const supabase = createPublicClient();
   const { data, error } = await supabase
     .from("products")
@@ -444,6 +480,13 @@ export async function getCatalogueProducts(options: {
   collectionSlug?: string;
   pinnedOnly?: boolean;
 }): Promise<CataloguePageData & { redirectPage?: number }> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(CATALOGUE_PRODUCTS_TAG);
+  if (options.pinnedOnly) {
+    cacheTag(NEW_ARRIVALS_TAG);
+  }
+
   const supabase = createPublicClient();
   const { filters } = options;
   const from = (filters.page - 1) * pageSize;

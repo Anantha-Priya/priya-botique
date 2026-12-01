@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { optimizeCloudinaryImageUrl } from "./cloudinary-image.ts";
+import {
+  cloudinaryImageLoader,
+  optimizeCloudinaryImageUrl,
+} from "./cloudinary-image.ts";
 import {
   cloudinaryMaxImageBytes,
   isAllowedCloudinaryImage,
@@ -23,6 +26,30 @@ test("Cloudinary delivery preserves existing transforms and other image hosts", 
 
   assert.equal(optimizeCloudinaryImageUrl(transformed), transformed);
   assert.equal(optimizeCloudinaryImageUrl(external), external);
+});
+
+test("Cloudinary image loader requests responsive widths without exceeding the delivery cap", () => {
+  const src = "https://res.cloudinary.com/demo/image/upload/v123/products/dress.jpg";
+
+  assert.equal(
+    cloudinaryImageLoader({ src, width: 640 }),
+    "https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,c_limit,w_640/v123/products/dress.jpg",
+  );
+  assert.match(cloudinaryImageLoader({ src, width: 3840 }), /w_2560\//);
+  assert.equal(
+    cloudinaryImageLoader({
+      src: "https://res.cloudinary.com/demo/image/upload/w_800/v123/dress.jpg",
+      width: 320,
+    }),
+    "https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,c_limit,w_320/v123/dress.jpg",
+  );
+  assert.equal(
+    cloudinaryImageLoader({
+      src: "https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,c_limit,w_1600/v123/dress.jpg",
+      width: 320,
+    }),
+    "https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,c_limit,w_320/v123/dress.jpg",
+  );
 });
 
 test("upload validation accepts only supported image formats within the size cap", () => {

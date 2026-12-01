@@ -89,7 +89,7 @@ export function HomeHero() {
               alt={slide.alt}
               fill
               preload={index === 0}
-              loading={index === 0 ? undefined : "eager"}
+              loading={index === 0 ? undefined : "lazy"}
               sizes="100vw"
               className="object-cover md:object-contain md:object-right"
             />

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
@@ -11,6 +12,7 @@ import {
   Trash2,
   UploadCloud,
 } from "lucide-react";
+import { CloudinaryImage } from "@/components/cloudinary-image";
 import {
   CATEGORY_LABELS,
   CLOTHING_SIZES,
@@ -19,7 +21,6 @@ import {
   type ClothingSize,
   type ProductCategorySlug,
 } from "@/lib/admin/product-validation";
-import { optimizeCloudinaryImageUrl } from "@/lib/cloudinary-image";
 import {
   cloudinaryImageMimeTypes,
   cloudinaryMaxImageBytes,
@@ -623,11 +624,12 @@ export function ProductForm({
                     }`}
                   >
                     <div className="relative aspect-4/5 overflow-hidden rounded-lg bg-brand-beige">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={optimizeCloudinaryImageUrl(img.image_url)}
+                      <CloudinaryImage
+                        src={img.image_url}
                         alt={img.alt_text}
-                        className="size-full object-cover"
+                        fill
+                        sizes="(min-width: 640px) 50vw, 100vw"
+                        className="object-cover"
                       />
                       {isPrimary ? (
                         <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-brand-burgundy px-2.5 py-0.5 text-[11px] font-semibold text-white">
@@ -698,10 +700,12 @@ export function ProductForm({
                         : "border-border bg-background"
                     }`}
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
+                    <Image
                       src={image.previewUrl}
                       alt={image.altText || `Preview ${index + 1}`}
+                      width={80}
+                      height={100}
+                      unoptimized
                       className="size-20 shrink-0 rounded-lg object-cover"
                     />
                     <div className="min-w-0 flex-1 space-y-2">

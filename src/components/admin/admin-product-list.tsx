@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AlertTriangle, Clock, Pencil, Pin, PinOff, Trash2 } from "lucide-react";
+import { CloudinaryImage } from "@/components/cloudinary-image";
 import type { DeletePermissionState } from "@/lib/admin/delete-permission";
-import { optimizeCloudinaryImageUrl } from "@/lib/cloudinary-image";
 import { formatINR } from "@/lib/format-currency";
 
 export interface AdminProductListItem {
@@ -297,12 +297,13 @@ export function AdminProductList({
                   }`}
                 >
                   <div className="flex items-center gap-4">
-                    <div className="size-16 shrink-0 overflow-hidden rounded-xl border border-border bg-brand-beige/60">
+                    <div className="relative size-16 shrink-0 overflow-hidden rounded-xl border border-border bg-brand-beige/60">
                       {product.primaryImageUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={optimizeCloudinaryImageUrl(product.primaryImageUrl)}
+                        <CloudinaryImage
+                          src={product.primaryImageUrl}
                           alt={product.primaryImageAlt || product.name}
+                          fill
+                          sizes="64px"
                           className="size-full object-cover"
                         />
                       ) : (
@@ -427,12 +428,13 @@ export function AdminProductList({
             </div>
 
             <div className="mt-5 flex items-center gap-3 rounded-xl border border-border bg-background p-3">
-              <div className="size-14 shrink-0 overflow-hidden rounded-lg border border-border bg-brand-beige/60">
+              <div className="relative size-14 shrink-0 overflow-hidden rounded-lg border border-border bg-brand-beige/60">
                 {deleteTarget.primaryImageUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={optimizeCloudinaryImageUrl(deleteTarget.primaryImageUrl)}
+                  <CloudinaryImage
+                    src={deleteTarget.primaryImageUrl}
                     alt={deleteTarget.primaryImageAlt || deleteTarget.name}
+                    fill
+                    sizes="56px"
                     className="size-full object-cover"
                   />
                 ) : (

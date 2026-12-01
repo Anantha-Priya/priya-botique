@@ -44,7 +44,7 @@ async function ProductContent({ params }: ProductPageProps) {
     notFound();
   }
 
-  const related = await getRelatedProducts(product);
+  const related = await getRelatedProducts(product.id, product.categories.slug);
   return (
     <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
       <Breadcrumbs

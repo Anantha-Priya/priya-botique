@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { CloudinaryImage } from "@/components/cloudinary-image";
 import {
   ArrowRight,
   Gem,
@@ -14,7 +15,6 @@ import {
   Store,
 } from "lucide-react";
 import { getAdminContextForRender } from "@/lib/admin/get-admin-context";
-import { optimizeCloudinaryImageUrl } from "@/lib/cloudinary-image";
 import { formatINR } from "@/lib/format-currency";
 
 export const metadata: Metadata = { title: "Admin Dashboard" };
@@ -38,11 +38,10 @@ export default function AdminDashboardPage() {
 interface DashboardProductRow {
   id: string;
   name: string;
-  slug: string;
   base_price: string | number;
   is_active: boolean;
   is_pinned?: boolean;
-  categories: { name: string; slug: string } | { name: string; slug: string }[] | null;
+  categories: { name: string } | { name: string }[] | null;
   product_images: {
     image_url: string;
     alt_text: string;
@@ -61,48 +60,84 @@ async function AdminDashboardContent() {
     redirect("/account");
   }
 
-  let migrationPending = false;
-  let { data: allProducts, error: productsError } = await supabase
-    .from("products")
-    .select(
-      "id,name,slug,base_price,is_active,is_pinned,categories(name,slug),product_images(image_url,alt_text,is_primary,sort_order)",
-    )
-    .order("created_at", { ascending: false })
-    .overrideTypes<DashboardProductRow[], { merge: false }>();
+  const countByCategory = (slug: string) =>
+    supabase
+      .from("products")
+      .select("id,categories!inner(slug)", { count: "exact", head: true })
+      .eq("categories.slug", slug);
 
-  if (productsError && (productsError.code === "42703" || productsError.code === "PGRST204")) {
+  const [
+    totalProductsResult,
+    clothingResult,
+    jewelleryResult,
+    accessoriesResult,
+    pinnedResult,
+    recentResult,
+  ] = await Promise.all([
+    supabase.from("products").select("id", { count: "exact", head: true }),
+    countByCategory("clothing"),
+    countByCategory("jewellery"),
+    countByCategory("accessories"),
+    supabase
+      .from("products")
+      .select("id", { count: "exact", head: true })
+      .eq("is_pinned", true),
+    supabase
+      .from("products")
+      .select(
+        "id,name,base_price,is_active,is_pinned,categories(name),product_images(image_url,alt_text,is_primary,sort_order)",
+      )
+      .order("created_at", { ascending: false })
+      .limit(5)
+      .overrideTypes<DashboardProductRow[], { merge: false }>(),
+  ]);
+
+  const countErrors = [
+    totalProductsResult.error,
+    clothingResult.error,
+    jewelleryResult.error,
+    accessoriesResult.error,
+  ].filter(Boolean);
+
+  if (countErrors.length > 0) {
+    throw new Error(`Unable to load dashboard counts: ${countErrors[0]?.message}`);
+  }
+
+  const missingPinnedColumn = (error: { code: string } | null) =>
+    error?.code === "42703" || error?.code === "PGRST204";
+
+  let migrationPending = missingPinnedColumn(pinnedResult.error);
+  if (pinnedResult.error && !migrationPending) {
+    throw new Error(`Unable to load pinned product count: ${pinnedResult.error.message}`);
+  }
+
+  let recentProducts = recentResult.data ?? [];
+  if (recentResult.error) {
+    if (!missingPinnedColumn(recentResult.error)) {
+      throw new Error(`Unable to load recent products: ${recentResult.error.message}`);
+    }
+
     migrationPending = true;
     const fallback = await supabase
       .from("products")
       .select(
-        "id,name,slug,base_price,is_active,categories(name,slug),product_images(image_url,alt_text,is_primary,sort_order)",
+        "id,name,base_price,is_active,categories(name),product_images(image_url,alt_text,is_primary,sort_order)",
       )
       .order("created_at", { ascending: false })
+      .limit(5)
       .overrideTypes<DashboardProductRow[], { merge: false }>();
-    allProducts = fallback.data;
-    productsError = fallback.error;
+
+    if (fallback.error) {
+      throw new Error(`Unable to load recent products: ${fallback.error.message}`);
+    }
+    recentProducts = fallback.data ?? [];
   }
 
-  if (productsError) {
-    throw new Error(`Unable to load dashboard metrics: ${productsError.message}`);
-  }
-
-  const rows = allProducts ?? [];
-  const totalProducts = rows.length;
-
-  let clothingCount = 0;
-  let jewelleryCount = 0;
-  let accessoriesCount = 0;
-  let pinnedCount = 0;
-
-  for (const row of rows) {
-    const cat = Array.isArray(row.categories) ? row.categories[0] : row.categories;
-    const slug = cat?.slug?.toLowerCase() ?? "";
-    if (slug === "clothing") clothingCount += 1;
-    else if (slug === "jewellery") jewelleryCount += 1;
-    else if (slug === "accessories") accessoriesCount += 1;
-    if (row.is_pinned) pinnedCount += 1;
-  }
+  const totalProducts = totalProductsResult.count ?? 0;
+  const clothingCount = clothingResult.count ?? 0;
+  const jewelleryCount = jewelleryResult.count ?? 0;
+  const accessoriesCount = accessoriesResult.count ?? 0;
+  const pinnedCount = pinnedResult.count ?? 0;
 
   const overviewCards = [
     {
@@ -131,13 +166,11 @@ async function AdminDashboardContent() {
     },
     {
       label: "Pinned New Arrivals",
-      value: migrationPending ? "—" : pinnedCount,
+      value: migrationPending ? "\u2014" : pinnedCount,
       icon: Pin,
       href: "/admin/new-arrivals",
     },
   ];
-
-  const recentProducts = rows.slice(0, 5);
 
   return (
     <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-10">
@@ -280,12 +313,13 @@ async function AdminDashboardContent() {
                     className="flex flex-col justify-between gap-4 p-4 sm:flex-row sm:items-center sm:px-6"
                   >
                     <div className="flex items-center gap-4">
-                      <div className="size-14 shrink-0 overflow-hidden rounded-xl border border-border bg-brand-beige/60">
+                      <div className="relative size-14 shrink-0 overflow-hidden rounded-xl border border-border bg-brand-beige/60">
                         {primaryImage ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={optimizeCloudinaryImageUrl(primaryImage.image_url)}
+                          <CloudinaryImage
+                            src={primaryImage.image_url}
                             alt={primaryImage.alt_text || product.name}
+                            fill
+                            sizes="56px"
                             className="size-full object-cover"
                           />
                         ) : (

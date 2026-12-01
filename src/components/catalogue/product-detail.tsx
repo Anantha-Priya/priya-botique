@@ -1,12 +1,11 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronLeft, ChevronRight, Minus, Plus } from "lucide-react";
 import { useState } from "react";
+import { CloudinaryImage } from "@/components/cloudinary-image";
 import { formatINR } from "@/lib/format-currency";
-import { optimizeCloudinaryImageUrl } from "@/lib/cloudinary-image";
 import { productShippingSummary } from "@/lib/policy-content";
 import { useCartStore } from "@/stores/cart-store";
 import { useAuthRequired } from "@/components/auth/auth-required-provider";
@@ -197,15 +196,14 @@ export function ProductDetail({ product }: { product: ProductDetail }) {
         <div className="relative aspect-[4/5] overflow-hidden rounded-xl bg-brand-beige">
           {selectedImage ? (
             <>
-              <Image
-                src={optimizeCloudinaryImageUrl(selectedImage)}
+              <CloudinaryImage
+                src={selectedImage}
                 alt={
                   sortedImages.find((image) => image.image_url === selectedImage)
                     ?.alt_text ?? product.name
                 }
                 fill
-                loading="eager"
-                unoptimized
+                preload
                 sizes="(min-width: 1024px) 55vw, 100vw"
                 className="object-cover"
               />
@@ -247,11 +245,10 @@ export function ProductDetail({ product }: { product: ProductDetail }) {
                 onClick={() => setSelectedImage(image.image_url)}
                 className="relative aspect-[4/5] overflow-hidden rounded-lg border border-transparent bg-brand-beige focus-visible:outline-2 focus-visible:outline-offset-2 aria-pressed:border-brand-burgundy"
               >
-                <Image
-                  src={optimizeCloudinaryImageUrl(image.image_url)}
+                <CloudinaryImage
+                  src={image.image_url}
                   alt=""
                   fill
-                  unoptimized
                   sizes="25vw"
                   className="object-cover"
                 />

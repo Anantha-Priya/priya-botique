@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { getAdminContext } from "@/lib/admin/get-admin-context";
 import { isSameSiteRequest } from "@/lib/admin/is-same-site-request";
+import { revalidatePublicCatalogue } from "@/lib/catalogue-cache";
 
 const idSchema = z.string().uuid();
 const pinBodySchema = z.object({
@@ -69,6 +70,7 @@ export async function PATCH(
     return NextResponse.json({ error: "Product not found." }, { status: 404 });
   }
 
+  revalidatePublicCatalogue();
   revalidatePath("/");
   revalidatePath("/new-arrivals");
   revalidatePath("/admin/products");

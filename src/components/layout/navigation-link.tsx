@@ -25,6 +25,7 @@ function NavigationAnchor({
   return (
     <Link
       href={href}
+      prefetch={true}
       aria-current={isActive ? "page" : undefined}
       className={cn(
         "rounded-sm transition-colors hover:text-primary aria-[current=page]:text-primary",
