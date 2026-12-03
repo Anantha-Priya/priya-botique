@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { HeaderUtilityActions } from "@/components/layout/header-utility-actions";
 import { NavigationLink } from "@/components/layout/navigation-link";
+import { ProductsNavMenu } from "@/components/layout/products-nav-menu";
 import { primaryNavigation } from "@/data/navigation";
 import { brand } from "@/lib/brand";
 
@@ -25,6 +26,7 @@ export function StoreHeader() {
           aria-label="Primary navigation"
           className="hidden items-center gap-3 text-sm font-medium xl:flex 2xl:gap-5"
         >
+          <ProductsNavMenu />
           {primaryNavigation.map((item) => (
             <NavigationLink
               key={item.href}

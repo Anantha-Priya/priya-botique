@@ -1,6 +1,6 @@
 "use client";
 
-import { Menu } from "lucide-react";
+import { ChevronDown, Menu } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -14,7 +14,11 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { primaryNavigation, utilityNavigation } from "@/data/navigation";
+import {
+  categoryNavigation,
+  primaryNavigation,
+  utilityNavigation,
+} from "@/data/navigation";
 import { brand } from "@/lib/brand";
 import { useCartStore } from "@/stores/cart-store";
 import { useWishlistStore } from "@/stores/wishlist-store";
@@ -25,6 +29,7 @@ export function MobileNavigation() {
   const router = useRouter();
   const { isAuthenticated, requireAuthentication } = useAuthRequired();
   const [open, setOpen] = useState(false);
+  const [productsOpen, setProductsOpen] = useState(false);
   const isClient = useIsClient();
   const cartCount = useCartStore((state) => state.getTotalItems());
   const wishlistCount = useWishlistStore((state) => state.getTotalItems());
@@ -55,6 +60,35 @@ export function MobileNavigation() {
           </SheetHeader>
           <nav aria-label="Mobile primary navigation" className="px-4">
             <ul className="space-y-1">
+              <li>
+                <button
+                  type="button"
+                  aria-expanded={productsOpen}
+                  onClick={() => setProductsOpen((prev) => !prev)}
+                  className="flex min-h-11 w-full items-center justify-between rounded-md px-3 text-base font-medium hover:bg-secondary"
+                >
+                  <span>Products</span>
+                  <ChevronDown
+                    aria-hidden="true"
+                    className={`size-4 transition-transform duration-200 ${
+                      productsOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+                {productsOpen ? (
+                  <ul className="mt-1 space-y-1 pl-4">
+                    {categoryNavigation.map((item) => (
+                      <li key={item.href}>
+                        <NavigationLink
+                          {...item}
+                          className="flex min-h-10 items-center rounded-md px-3 text-sm font-medium text-muted-foreground hover:bg-secondary hover:text-foreground"
+                          onClick={closeMenu}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </li>
               {primaryNavigation.map((item) => (
                 <li key={item.href}>
                   <NavigationLink
