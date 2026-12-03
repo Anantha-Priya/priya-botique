@@ -10,14 +10,14 @@ export const homepageCategories = [
     label: "Jewellery",
     href: "/category/jewellery",
     description: "Find the finishing detail that feels like you.",
-    image: "/images/homepage-slide-jewellery.jpg",
-    imageAlt: "Traditional South Indian gold temple jewellery worn with a silk saree.",
+    image: "/images/jewellery-cover.webp",
+    imageAlt: "Traditional gold necklace and earrings arranged on a wooden surface with silk fabric.",
   },
   {
     label: "Accessories",
     href: "/category/accessories",
     description: "Make room for the details you reach for.",
-    image: "/images/south-indian-bangles.jpg",
-    imageAlt: "Gold-toned bangles arranged on a dark background.",
+    image: "/images/accessories-cover.webp",
+    imageAlt: "Fashion accessories including handbags, watches, belts, shoes, and sunglasses arranged on a light surface.",
   },
 ] as const;

@@ -130,11 +130,21 @@ function buildProductQuery(
   if (pinnedOnly) {
     query = query.eq("is_pinned", true);
   }
+  if (filters.newArrivals) {
+    query = query.eq("is_pinned", true);
+  }
   if (categorySlug) {
     query = query.eq("categories.slug", categorySlug);
   }
   if (filters.category) {
     query = query.eq("categories.slug", filters.category);
+  }
+  if (filters.clothingType) {
+    if (filters.clothingType === "kurta") {
+      query = query.or("name.ilike.%kurta%,name.ilike.%kurti%");
+    } else {
+      query = query.ilike("name", `%${filters.clothingType}%`);
+    }
   }
   if (collectionSlug) {
     query = query.eq("collection_products.collections.slug", collectionSlug);
@@ -146,7 +156,9 @@ function buildProductQuery(
     query = query.lte("base_price", filters.maxPrice);
   }
   if (filters.size) {
-    query = query.eq("product_variants.size", filters.size);
+    query = query
+      .eq("product_variants.size", filters.size)
+      .eq("product_variants.is_active", true);
   }
   if (filters.color) {
     query = query.eq("product_variants.color", filters.color);

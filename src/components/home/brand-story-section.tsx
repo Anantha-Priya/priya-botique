@@ -1,4 +1,5 @@
 import { Sparkles } from "lucide-react";
+import { ScrollReveal } from "./scroll-reveal";
 
 
 
@@ -8,7 +9,7 @@ export function BrandStorySection() {
       aria-labelledby="brand-story-title"
       className="border-y border-border bg-brand-beige/40 px-5 py-14 sm:px-8 sm:py-16 lg:px-10 lg:py-20"
     >
-      <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 md:grid-cols-[1fr_1fr] md:gap-12 lg:gap-20">
+      <ScrollReveal className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 md:grid-cols-[1fr_1fr] md:gap-12 lg:gap-20">
 
         {/* Left Content */}
         <div className="flex flex-col justify-center">
@@ -70,7 +71,7 @@ export function BrandStorySection() {
 
 
 
-      </div>
+      </ScrollReveal>
     </section>
   );
 }

@@ -89,6 +89,7 @@ export function ProductDetail({ product }: { product: ProductDetail }) {
     useState<Record<string, string>>(initialAttributes);
   const [quantity, setQuantity] = useState(1);
   const [message, setMessage] = useState("");
+  const [cartMessage, setCartMessage] = useState("");
 
   const selectedVariant = findMatchingVariant(variants, {
     size: isClothing ? size : "",
@@ -149,6 +150,7 @@ export function ProductDetail({ product }: { product: ProductDetail }) {
   }
 
   async function handleAddToCart() {
+    setCartMessage("");
     if (!(await requireAuthentication(pathname))) return;
 
     if (!selectedVariant) {
@@ -187,7 +189,12 @@ export function ProductDetail({ product }: { product: ProductDetail }) {
       stockLimit: selectedVariant.stock_quantity,
     });
 
-    setMessage(feedback.message);
+    if (feedback.success) {
+      setMessage("");
+      setCartMessage("Added to cart.");
+    } else {
+      setMessage(feedback.message);
+    }
   }
 
   return (
@@ -368,6 +375,7 @@ export function ProductDetail({ product }: { product: ProductDetail }) {
                             setSize(option);
                             setQuantity(1);
                             setMessage("");
+                            setCartMessage("");
                           }}
                           className={`min-h-11 min-w-12 rounded-lg border px-3.5 text-sm font-semibold transition-colors ${
                             isSelected
@@ -395,6 +403,7 @@ export function ProductDetail({ product }: { product: ProductDetail }) {
                   setColor(event.target.value);
                   setQuantity(1);
                   setMessage("");
+                  setCartMessage("");
                 }}
                 className="min-h-11 rounded-md border border-border bg-white px-3"
               >
@@ -413,12 +422,14 @@ export function ProductDetail({ product }: { product: ProductDetail }) {
               {attributeLabel(key)}
               <select
                 value={attributes[key] ?? ""}
-                onChange={(event) =>
+                onChange={(event) => {
                   setAttributes((current) => ({
                     ...current,
                     [key]: event.target.value,
-                  }))
-                }
+                  }));
+                  setMessage("");
+                  setCartMessage("");
+                }}
                 className="min-h-11 rounded-md border border-border bg-white px-3"
               >
                 <option value="">Select {attributeLabel(key).toLowerCase()}</option>
@@ -438,6 +449,7 @@ export function ProductDetail({ product }: { product: ProductDetail }) {
                 onClick={() => {
                   setQuantity((current) => Math.max(1, current - 1));
                   setMessage("");
+                  setCartMessage("");
                 }}
                 className="grid size-11 place-items-center"
               >
@@ -454,6 +466,7 @@ export function ProductDetail({ product }: { product: ProductDetail }) {
                     Math.min(stock > 0 ? stock : 1, current + 1),
                   );
                   setMessage("");
+                  setCartMessage("");
                 }}
                 className="grid size-11 place-items-center"
               >
@@ -475,15 +488,22 @@ export function ProductDetail({ product }: { product: ProductDetail }) {
             </p>
           </div>
 
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <button
-              type="button"
-              onClick={handleAddToCart}
-              disabled={stock <= 0}
-              className="min-h-12 flex-1 rounded-md bg-brand-burgundy px-5 text-sm font-semibold text-white hover:bg-brand-burgundy/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {stock <= 0 ? "Out of stock" : "Add to shopping bag"}
-            </button>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+            <div className="flex min-w-0 flex-1 flex-col gap-2">
+              <button
+                type="button"
+                onClick={handleAddToCart}
+                disabled={stock <= 0}
+                className="min-h-12 w-full rounded-md bg-brand-burgundy px-5 text-sm font-semibold text-white hover:bg-brand-burgundy/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {stock <= 0 ? "Out of stock" : "Add to Cart"}
+              </button>
+              {cartMessage ? (
+                <p role="status" className="text-sm font-medium text-green-700">
+                  {cartMessage}
+                </p>
+              ) : null}
+            </div>
             <WishlistButton
               item={{
                 productId: product.id,
@@ -496,17 +516,18 @@ export function ProductDetail({ product }: { product: ProductDetail }) {
                 inStock: stock > 0,
               }}
               showText
+              className="w-full shrink-0 sm:w-40"
             />
           </div>
           {message ? (
             <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-brand-beige/50 p-3 text-sm">
               <p role="status" className="font-medium text-foreground">{message}</p>
-              {message.includes("bag") ? (
+              {message.includes("cart") ? (
                 <Link
                   href="/cart"
                   className="font-semibold text-brand-burgundy underline hover:text-brand-burgundy/80"
                 >
-                  View bag
+                  View cart
                 </Link>
               ) : null}
             </div>

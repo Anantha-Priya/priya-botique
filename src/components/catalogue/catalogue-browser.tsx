@@ -8,6 +8,9 @@ import {
   type CatalogueSearchParams,
 } from "@/lib/catalogue-filters";
 import { ProductCard } from "./product-card";
+import { CataloguePriceRange } from "./catalogue-price-range";
+import { CatalogueSortSelect } from "./catalogue-sort-select";
+import { AutoSubmitFilterForm } from "./auto-submit-filter-form";
 
 interface CatalogueBrowserProps {
   pathname: string;
@@ -128,7 +131,7 @@ export async function CatalogueBrowser({
     <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
       <header className="mb-8 sm:mb-10">
         <div
-          className="relative mx-auto max-w-7xl overflow-hidden rounded-2xl border border-brand-champagne/60 px-6 py-6 text-center shadow-[0_18px_44px_-20px_rgba(109,38,59,0.45)] sm:px-12 sm:py-8"
+          className="relative mx-auto max-w-7xl overflow-hidden rounded-2xl border border-brand-champagne/60 px-6 py-3 text-center shadow-[0_18px_44px_-20px_rgba(109,38,59,0.45)] sm:px-12 sm:py-8"
           style={{
             background:
               "linear-gradient(135deg, #581C2E 0%, #6D263B 42%, #8A4352 74%, #C5A572 100%)",
@@ -155,127 +158,130 @@ export async function CatalogueBrowser({
           <GoldenCornerFlower className="pointer-events-none absolute -top-2 -right-2 size-24 rotate-180 text-[#E5C88E] opacity-90 sm:size-32" />
 
           <div className="relative mx-auto max-w-2xl">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#F2DFB8]">
+            <p className="hidden text-[11px] font-semibold uppercase tracking-[0.28em] text-[#F2DFB8] sm:block">
               PRIYA&apos;S BOUTIQUE · CURATED COLLECTION
             </p>
-            <h1 className="mt-2 font-heading text-3xl font-medium uppercase tracking-[0.08em] text-[#F7F3EC] sm:text-4xl">
+            <h1 className="mt-0.5 text-center font-heading text-lg font-medium uppercase tracking-[0.08em] text-[#E5C88E] sm:mt-2 sm:text-4xl">
               {title}
             </h1>
-            <div
-              aria-hidden="true"
-              className="mx-auto mt-3 flex max-w-44 items-center justify-center gap-3"
-            >
-              
-            </div>
           </div>
         </div>
 
-        <details className="group mt-6">
-          <summary className="cursor-pointer text-xs font-medium text-brand-burgundy underline underline-offset-4">
-            Apply Filter
-          </summary>
-          <form
-            action={pathname}
-            method="get"
-            className="mt-3 rounded-xl border border-border bg-white p-4 sm:p-5"
-          >
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {showCategoryFilter ? (
-                <label className="grid gap-1.5 text-sm">
-                  <span>Category</span>
-                  <select
-                    name="category"
-                    defaultValue={filters.category}
-                    className="h-11 rounded-md border border-border bg-white px-3"
-                  >
-                    <option value="">All categories</option>
-                    {categories.map((category) => (
-                      <option key={category.id} value={category.slug}>
-                        {category.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              ) : null}
-              <label className="grid gap-1.5 text-sm">
-                <span>Price range (INR)</span>
-                <select
-                  name="priceRange"
-                  defaultValue={filters.priceRange}
-                  className="h-11 rounded-md border border-border bg-white px-3"
-                >
-                  <option value="">All prices</option>
-                  <option value="0-5000">Under ₹5,000</option>
-                  <option value="5000-10000">₹5,000 – ₹10,000</option>
-                  <option value="10000-15000">₹10,000 – ₹15,000</option>
-                  <option value="15000-25000">₹15,000 – ₹25,000</option>
-                  <option value="25000-">Above ₹25,000</option>
-                </select>
-              </label>
-              <label className="grid gap-1.5 text-sm">
-                <span>Colour</span>
-                <input
-                  type="search"
-                  name="color"
-                  defaultValue={filters.color}
-                  maxLength={40}
-                  placeholder="e.g. Maroon"
-                  className="h-11 rounded-md border border-border bg-white px-3"
-                />
-              </label>
-              <label className="grid gap-1.5 text-sm">
-                <span>Sort by</span>
-                <select
-                  name="sort"
-                  defaultValue={filters.sort}
-                  className="h-11 rounded-md border border-border bg-white px-3"
-                >
-                  <option value="newest">Newest</option>
-                  <option value="price-asc">Price: low to high</option>
-                  <option value="price-desc">Price: high to low</option>
-                </select>
-              </label>
-              <label className="flex min-h-11 items-center gap-3 self-end text-sm">
-                <input
-                  type="checkbox"
-                  name="inStock"
-                  value="1"
-                  defaultChecked={filters.inStock}
-                  className="size-4 accent-brand-burgundy"
-                />
-                In-stock items only
-              </label>
-              <div className="flex items-end gap-4">
-                <button
-                  type="submit"
-                  className="min-h-11 rounded-md bg-brand-burgundy px-5 text-sm font-semibold text-white hover:bg-brand-burgundy/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                >
-                  Apply filters
-                </button>
-                <Link
-                  href={pathname}
-                  className="min-h-11 content-center text-sm font-medium text-brand-burgundy underline underline-offset-4"
-                >
-                  Clear
-                </Link>
-              </div>
-            </div>
-          </form>
-        </details>
       </header>
+
+      <div className="grid gap-6 lg:grid-cols-[250px_minmax(0,1fr)] lg:items-start lg:gap-8">
+        <aside className="relative lg:sticky lg:top-6">
+          <details open className="group">
+            <summary className="cursor-pointer list-none border-b border-border pb-3 pr-14 font-heading text-lg font-semibold uppercase text-foreground">
+              Filters
+            </summary>
+            <AutoSubmitFilterForm action={pathname} className="mt-4">
+            <div className="grid gap-0 sm:grid-cols-2 lg:grid-cols-1">
+              {categorySlug === "clothing" ? (
+                <fieldset className="border-b border-border py-5">
+                  <legend className="mb-4 flex w-full items-center justify-between text-sm font-semibold text-foreground">
+                    Categories <span aria-hidden="true" className="text-muted-foreground">−</span>
+                  </legend>
+                  <div className="grid gap-3 pl-1 text-sm">
+                    <label className="flex items-center gap-3 font-medium text-brand-burgundy">
+                      <input type="radio" name="clothingType" value="" defaultChecked={!filters.clothingType} className="size-3.5 accent-brand-burgundy" />
+                      All Categories
+                    </label>
+                    <label className="flex items-center gap-3 text-foreground">
+                      <input type="radio" name="clothingType" value="saree" defaultChecked={filters.clothingType === "saree"} className="size-3.5 accent-brand-burgundy" />
+                      Saree
+                    </label>
+                    <label className="flex items-center gap-3 text-foreground">
+                      <input type="radio" name="clothingType" value="lehenga" defaultChecked={filters.clothingType === "lehenga"} className="size-3.5 accent-brand-burgundy" />
+                      Lehenga
+                    </label>
+                    <label className="flex items-center gap-3 text-foreground">
+                      <input type="radio" name="clothingType" value="kurta" defaultChecked={filters.clothingType === "kurta"} className="size-3.5 accent-brand-burgundy" />
+                      Kurta
+                    </label>
+                  </div>
+                </fieldset>
+              ) : null}
+              {showCategoryFilter ? (
+                <fieldset className="border-b border-border py-5">
+                  <legend className="mb-4 flex w-full items-center justify-between text-sm font-semibold text-foreground">
+                    Categories <span aria-hidden="true" className="text-muted-foreground">−</span>
+                  </legend>
+                  <div className="grid gap-3 pl-1 text-sm">
+                    <label className="flex items-center gap-3">
+                      <input type="radio" name="category" value="" defaultChecked={!filters.category} className="size-3.5 accent-brand-burgundy" />
+                      All Categories
+                    </label>
+                    {categories.map((category) => (
+                      <label key={category.id} className="flex items-center gap-3">
+                        <input type="radio" name="category" value={category.slug} defaultChecked={filters.category === category.slug} className="size-3.5 accent-brand-burgundy" />
+                        {category.name}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              ) : null}
+              <fieldset className="border-b border-border py-5">
+                <legend className="flex w-full items-center justify-between text-sm font-semibold text-foreground">
+                  Price Range <span aria-hidden="true" className="text-muted-foreground">−</span>
+                </legend>
+                <CataloguePriceRange minPrice={filters.minPrice} maxPrice={filters.maxPrice} />
+              </fieldset>
+              {categorySlug === "clothing" ? (
+                <fieldset className="border-b border-border py-5">
+                  <legend className="mb-4 flex w-full items-center justify-between text-sm font-semibold text-foreground">
+                    Size <span aria-hidden="true" className="text-muted-foreground">−</span>
+                  </legend>
+                  <div className="grid grid-cols-4 gap-2">
+                    {["XS", "S", "M", "L", "XL", "XXL", "Free Size"].map((size) => (
+                      <label key={size}>
+                        <input type="radio" name="size" value={size} defaultChecked={filters.size === size} className="peer sr-only" />
+                        <span className="flex min-h-9 cursor-pointer items-center justify-center rounded border border-border px-2 text-xs font-medium peer-checked:border-brand-burgundy peer-checked:bg-brand-burgundy peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-brand-burgundy hover:border-brand-burgundy">
+                          {size}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                  <input type="radio" name="size" value="" defaultChecked={!filters.size} className="sr-only" />
+                </fieldset>
+              ) : null}
+              {categorySlug === "clothing" ? (
+                <fieldset className="grid gap-3 border-b border-border py-5 text-sm">
+                  <legend className="flex w-full items-center justify-between text-sm font-semibold text-foreground">
+                    Collections <span aria-hidden="true" className="text-muted-foreground">−</span>
+                  </legend>
+                  <label className="flex items-center gap-3">
+                    <input type="checkbox" name="newArrivals" value="1" defaultChecked={filters.newArrivals} className="size-4 accent-brand-burgundy" />
+                    New Arrivals
+                  </label>
+                </fieldset>
+              ) : null}
+            </div>
+            </AutoSubmitFilterForm>
+          </details>
+          <Link
+            href={pathname}
+            className="absolute right-0 top-0.5 text-sm font-medium text-brand-burgundy underline underline-offset-4"
+          >
+            Clear
+          </Link>
+        </aside>
+
+        <section className="min-w-0">
 
       <div
         aria-live="polite"
-        className="mb-5 flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground"
+        className="mb-7 flex flex-wrap items-center justify-between gap-3 text-sm text-muted-foreground"
       >
         <p>
-          {total} {total === 1 ? "item" : "items"}
+          Showing {total} {total === 1 ? "result" : "results"} in total
+          {filters.inStock ? <span className="ml-2 text-brand-burgundy">In stock</span> : null}
         </p>
-        {filters.inStock ? <p>Showing in-stock products</p> : null}
+        <CatalogueSortSelect pathname={pathname} filters={filters} />
       </div>
 
       {products.length > 0 ? (
-        <div className="grid grid-cols-2 gap-x-4 gap-y-9 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-9 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-3 2xl:grid-cols-4">
           {products.map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
@@ -327,6 +333,8 @@ export async function CatalogueBrowser({
           ) : null}
         </nav>
       ) : null}
+        </section>
+      </div>
     </main>
   );
 }

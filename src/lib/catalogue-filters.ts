@@ -1,7 +1,9 @@
 export type CatalogueSort = "newest" | "price-asc" | "price-desc";
+export type ClothingType = "saree" | "lehenga" | "kurta";
 
 export interface CatalogueFilters {
   category: string;
+  clothingType: ClothingType | "";
   minPrice?: number;
   maxPrice?: number;
   priceRange: string;
@@ -10,6 +12,7 @@ export interface CatalogueFilters {
   attribute: string;
   attributeValue: string;
   inStock: boolean;
+  newArrivals: boolean;
   sort: CatalogueSort;
   page: number;
 }
@@ -29,6 +32,11 @@ const allowedAttributes = new Set([
   "material",
   "dimensions",
 ]);
+const allowedClothingTypes = new Set<ClothingType>([
+  "saree",
+  "lehenga",
+  "kurta",
+]);
 
 function firstValue(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
@@ -39,6 +47,7 @@ function cleanText(value: string | undefined, maxLength: number): string {
 }
 
 const priceRanges: Record<string, { min?: number; max?: number }> = {
+  "0-10000": { min: 0, max: 10000 },
   "0-5000": { min: 0, max: 5000 },
   "5000-10000": { min: 5000, max: 10000 },
   "10000-15000": { min: 10000, max: 15000 },
@@ -59,6 +68,7 @@ export function parseCatalogueFilters(
 ): CatalogueFilters {
   const sortValue = firstValue(params.sort);
   const pageValue = firstValue(params.page);
+  const clothingTypeValue = firstValue(params.clothingType);
   const parsedPage = pageValue && /^\d+$/.test(pageValue)
     ? Number(pageValue)
     : 1;
@@ -75,6 +85,9 @@ export function parseCatalogueFilters(
     category: cleanText(firstValue(params.category), 80).match(slugPattern)
       ? cleanText(firstValue(params.category), 80)
       : "",
+    clothingType: allowedClothingTypes.has(clothingTypeValue as ClothingType)
+      ? (clothingTypeValue as ClothingType)
+      : "",
     minPrice: range ? range.min : parsePrice(firstValue(params.minPrice)),
     maxPrice: range ? range.max : parsePrice(firstValue(params.maxPrice)),
     priceRange,
@@ -85,6 +98,7 @@ export function parseCatalogueFilters(
       : "",
     attributeValue: cleanText(firstValue(params.attributeValue), 60),
     inStock: firstValue(params.inStock) === "1",
+    newArrivals: firstValue(params.newArrivals) === "1",
     sort:
       sortValue && allowedSorts.has(sortValue as CatalogueSort)
         ? (sortValue as CatalogueSort)
@@ -104,6 +118,7 @@ export function buildCatalogueHref(
   const params = new URLSearchParams();
 
   if (filters.category) params.set("category", filters.category);
+  if (filters.clothingType) params.set("clothingType", filters.clothingType);
   if (filters.priceRange) params.set("priceRange", filters.priceRange);
   else {
     if (filters.minPrice !== undefined) params.set("minPrice", String(filters.minPrice));
@@ -116,6 +131,7 @@ export function buildCatalogueHref(
     params.set("attributeValue", filters.attributeValue);
   }
   if (filters.inStock) params.set("inStock", "1");
+  if (filters.newArrivals) params.set("newArrivals", "1");
   if (filters.sort !== "newest") params.set("sort", filters.sort);
   if (page > 1) params.set("page", String(page));
 

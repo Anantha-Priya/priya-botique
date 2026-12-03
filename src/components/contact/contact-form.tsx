@@ -80,20 +80,20 @@ export function ContactForm() {
   const labelClass = "grid gap-2 text-sm font-medium text-foreground";
 
   return (
-    <form ref={formRef} onSubmit={handleSubmit} noValidate className="rounded-2xl border border-border bg-card p-5 shadow-(--shadow-card) sm:p-8">
+    <form ref={formRef} onSubmit={handleSubmit} noValidate className="grid gap-5">
       <div className="grid gap-5 sm:grid-cols-2">
         <label className={labelClass} htmlFor="contact-full-name">
-          Full Name <span className="text-brand-burgundy" aria-hidden="true">*</span>
+          <span className="inline-flex items-baseline gap-1">Full Name <span className="text-brand-burgundy" aria-hidden="true">*</span></span>
           <input id="contact-full-name" name="fullName" autoComplete="name" required maxLength={120} aria-invalid={Boolean(errors.fullName)} aria-describedby={errors.fullName ? "contact-full-name-error" : undefined} className={fieldClass} />
           {errors.fullName ? <span id="contact-full-name-error" className="text-xs font-normal text-destructive">{errors.fullName}</span> : null}
         </label>
         <label className={labelClass} htmlFor="contact-email">
-          Email Address <span className="text-brand-burgundy" aria-hidden="true">*</span>
+          <span className="inline-flex items-baseline gap-1">Email Address <span className="text-brand-burgundy" aria-hidden="true">*</span></span>
           <input id="contact-email" name="email" type="email" autoComplete="email" required maxLength={254} aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? "contact-email-error" : undefined} className={fieldClass} />
           {errors.email ? <span id="contact-email-error" className="text-xs font-normal text-destructive">{errors.email}</span> : null}
         </label>
         <label className={labelClass} htmlFor="contact-subject">
-          Subject <span className="text-brand-burgundy" aria-hidden="true">*</span>
+          <span className="inline-flex items-baseline gap-1">Subject <span className="text-brand-burgundy" aria-hidden="true">*</span></span>
           <select id="contact-subject" name="subject" defaultValue="" required aria-invalid={Boolean(errors.subject)} aria-describedby={errors.subject ? "contact-subject-error" : undefined} className={fieldClass}>
             <option value="" disabled>Select a subject</option>
             {CONTACT_SUBJECTS.map((subject) => <option key={subject} value={subject}>{subject}</option>)}
@@ -105,7 +105,7 @@ export function ContactForm() {
           <input id="contact-order-id" name="orderId" maxLength={100} className={fieldClass} />
         </label>
         <label className={`${labelClass} sm:col-span-2`} htmlFor="contact-message">
-          Message <span className="text-brand-burgundy" aria-hidden="true">*</span>
+          <span className="inline-flex items-baseline gap-1">Message <span className="text-brand-burgundy" aria-hidden="true">*</span></span>
           <textarea id="contact-message" name="message" rows={6} required minLength={10} maxLength={5000} aria-invalid={Boolean(errors.message)} aria-describedby={errors.message ? "contact-message-error" : "contact-message-hint"} className={`${fieldClass} min-h-36 resize-y`} />
           {errors.message ? <span id="contact-message-error" className="text-xs font-normal text-destructive">{errors.message}</span> : <span id="contact-message-hint" className="text-xs font-normal text-muted-foreground">Please provide at least 10 characters.</span>}
         </label>

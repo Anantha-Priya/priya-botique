@@ -4,8 +4,10 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import Link from "next/link";
 import { Dialog } from "@base-ui/react/dialog";
 import { X } from "lucide-react";
-import type { AuthChangeEvent, AuthError, User } from "@supabase/supabase-js";
+import type { AuthChangeEvent, AuthError, Session, User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
+import { useCartStore } from "@/stores/cart-store";
+import { useWishlistStore } from "@/stores/wishlist-store";
 
 interface AuthRequiredContextValue {
   isAuthenticated: boolean;
@@ -22,20 +24,47 @@ export function AuthRequiredProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const supabase = createClient();
     let active = true;
+    let authEventReceived = false;
+
+    const setStoreOwner = (userId: string | null) => {
+      useCartStore.getState().setOwner(userId);
+      useWishlistStore.getState().setOwner(userId);
+    };
 
     void supabase.auth.getUser().then((result: {
       data: { user: User | null };
       error: AuthError | null;
     }) => {
-      if (active) setIsAuthenticated(!result.error && Boolean(result.data.user));
+      if (active && !authEventReceived) {
+        const user = !result.error ? result.data.user : null;
+        setIsAuthenticated(Boolean(user));
+        setStoreOwner(user?.id ?? null);
+      }
     }).catch(() => {
-      if (active) setIsAuthenticated(false);
+      if (active && !authEventReceived) {
+        setIsAuthenticated(false);
+        setStoreOwner(null);
+      }
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event: AuthChangeEvent) => {
-      if (event === "SIGNED_OUT") setIsAuthenticated(false);
-      if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
-        setIsAuthenticated(true);
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((
+      event: AuthChangeEvent,
+      session: Session | null,
+    ) => {
+      if (event === "INITIAL_SESSION") {
+        authEventReceived = true;
+        const user = session?.user ?? null;
+        setIsAuthenticated(Boolean(user));
+        setStoreOwner(user?.id ?? null);
+      } else if (event === "SIGNED_OUT") {
+        authEventReceived = true;
+        setIsAuthenticated(false);
+        setStoreOwner(null);
+      } else if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
+        authEventReceived = true;
+        const user = session?.user ?? null;
+        setIsAuthenticated(Boolean(user));
+        setStoreOwner(user?.id ?? null);
       }
     });
 

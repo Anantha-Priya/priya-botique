@@ -42,18 +42,17 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           await supabase.auth.signInWithPassword(values);
         if (authError) throw authError;
 
-        let isAdmin = false;
+        let destination = "/";
         if (signInData.user) {
           const { data: profile } = await supabase
             .from("profiles")
             .select("role")
             .eq("id", signInData.user.id)
             .maybeSingle();
-          isAdmin = profile?.role === "admin";
+          if (profile?.role === "admin") destination = "/admin/dashboard";
         }
 
-        router.push(getPostAuthPath(searchParams.get("next"), isAdmin));
-        router.refresh();
+        window.location.replace(destination);
         return;
       }
 

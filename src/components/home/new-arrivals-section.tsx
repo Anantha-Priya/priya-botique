@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight, Sparkles } from "lucide-react";
 import { ProductCard } from "@/components/catalogue/product-card";
 import { getPinnedNewArrivals } from "@/lib/catalogue";
+import { ScrollReveal } from "./scroll-reveal";
 
 export async function NewArrivalsSection() {
   const pinnedProducts = await getPinnedNewArrivals(12);
@@ -12,7 +13,7 @@ export async function NewArrivalsSection() {
       aria-labelledby="new-arrivals-title"
       className="px-5 pb-16 sm:px-8 sm:pb-20 lg:px-10 lg:pb-24"
     >
-      <div className="mx-auto max-w-7xl">
+      <ScrollReveal className="mx-auto max-w-7xl">
         {pinnedProducts.length > 0 ? (
           <div>
             <div className="mb-8 flex flex-col justify-between gap-4 sm:mb-10 sm:flex-row sm:items-end">
@@ -37,8 +38,10 @@ export async function NewArrivalsSection() {
             </div>
 
             <div className="grid grid-cols-2 gap-x-4 gap-y-9 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4">
-              {pinnedProducts.map((product) => (
-                <ProductCard key={product.id} product={product} showWishlist={false} />
+              {pinnedProducts.map((product, index) => (
+                <ScrollReveal key={product.id} delay={0.05 * (index % 4)}>
+                  <ProductCard product={product} showWishlist={false} />
+                </ScrollReveal>
               ))}
             </div>
           </div>
@@ -85,7 +88,7 @@ export async function NewArrivalsSection() {
             </div>
           </div>
         )}
-      </div>
+      </ScrollReveal>
     </section>
   );
 }

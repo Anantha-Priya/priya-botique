@@ -44,7 +44,7 @@ export function WishlistButton({
     <button
       type="button"
       onClick={handleClick}
-      aria-label={active ? `Remove ${item.productName} from wishlist` : `Add ${item.productName} to wishlist`}
+      aria-label={active ? `Remove ${item.productName} from favourites` : `Add ${item.productName} to favourites`}
       aria-pressed={active}
       className={cn(
         "inline-flex items-center justify-center gap-2 rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
@@ -64,7 +64,7 @@ export function WishlistButton({
         )}
       />
       {showText ? (
-        <span>{active ? "In wishlist" : "Save to wishlist"}</span>
+        <span>Favourites</span>
       ) : null}
     </button>
   );
