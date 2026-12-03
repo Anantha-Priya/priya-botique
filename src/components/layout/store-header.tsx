@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { HeaderUtilityActions } from "@/components/layout/header-utility-actions";
 import { NavigationLink } from "@/components/layout/navigation-link";
 import { ProductsNavMenu } from "@/components/layout/products-nav-menu";
@@ -12,14 +13,16 @@ export function StoreHeader() {
         <Link
           href="/"
           aria-label={`${brand.name} Boutique home`}
-          className="shrink-0 rounded-sm text-foreground transition-colors hover:text-primary"
+          className="shrink-0 rounded-sm transition-opacity hover:opacity-80"
         >
-          <span className="block font-heading text-3xl italic leading-none tracking-[0.12em] text-brand-burgundy">
-            {brand.name}
-          </span>
-          <span className="mt-1 block text-[0.625rem] font-medium uppercase tracking-[0.28em] text-muted-foreground">
-            Boutique
-          </span>
+          <Image
+            src="/images/priya-boutique-logo.png"
+            alt="Priya Boutique"
+            width={760}
+            height={450}
+            priority
+            className="h-auto w-32 sm:w-36"
+          />
         </Link>
 
         <nav

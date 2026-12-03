@@ -60,10 +60,6 @@ async function CategoryCatalogue({
       categorySlug={category.slug}
       searchParams={filters}
       showCategoryFilter={false}
-       breadcrumbs={[
-         { label: "Home", href: "/" },
-         { label: category.name },
-       ]}
     />
   );
 }

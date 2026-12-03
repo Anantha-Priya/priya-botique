@@ -7,7 +7,6 @@ import {
   parseCatalogueFilters,
   type CatalogueSearchParams,
 } from "@/lib/catalogue-filters";
-import { Breadcrumbs, type BreadcrumbItem } from "./breadcrumbs";
 import { ProductCard } from "./product-card";
 
 interface CatalogueBrowserProps {
@@ -18,7 +17,6 @@ interface CatalogueBrowserProps {
   categorySlug?: string;
   collectionSlug?: string;
   pinnedOnly?: boolean;
-  breadcrumbs: BreadcrumbItem[];
   showCategoryFilter?: boolean;
 }
 
@@ -104,7 +102,6 @@ export async function CatalogueBrowser({
   categorySlug,
   collectionSlug,
   pinnedOnly,
-  breadcrumbs,
   showCategoryFilter = true,
 }: CatalogueBrowserProps) {
   const filters = parseCatalogueFilters(searchParams);
@@ -129,7 +126,6 @@ export async function CatalogueBrowser({
 
   return (
     <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
-      <Breadcrumbs items={breadcrumbs} />
       <header className="mb-8 sm:mb-10">
         <div
           className="relative mx-auto max-w-7xl overflow-hidden rounded-2xl border border-brand-champagne/60 px-6 py-6 text-center shadow-[0_18px_44px_-20px_rgba(109,38,59,0.45)] sm:px-12 sm:py-8"

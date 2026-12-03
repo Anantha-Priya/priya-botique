@@ -31,12 +31,7 @@ async function NewArrivalsCatalogue({
     <CatalogueBrowser
       pathname="/new-arrivals"
       title="New Arrivals"
-      description="The latest products, ordered by when they were added."
       searchParams={await searchParams}
-      breadcrumbs={[
-        { label: "Home", href: "/" },
-        { label: "New Arrivals" },
-      ]}
       pinnedOnly
       showCategoryFilter={false}
     />
