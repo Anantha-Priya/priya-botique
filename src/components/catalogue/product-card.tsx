@@ -5,7 +5,13 @@ import { WishlistButton } from "@/components/catalogue/wishlist-button";
 import { formatINR } from "@/lib/format-currency";
 import type { CatalogueProduct } from "@/lib/catalogue";
 
-export function ProductCard({ product }: { product: CatalogueProduct }) {
+export function ProductCard({
+  product,
+  showWishlist = true,
+}: {
+  product: CatalogueProduct;
+  showWishlist?: boolean;
+}) {
   const image = [...product.product_images].sort(
     (first, second) =>
       Number(second.is_primary) - Number(first.is_primary) ||
@@ -83,21 +89,23 @@ export function ProductCard({ product }: { product: CatalogueProduct }) {
             </div>
           </div>
         </Link>
-        <div className="absolute top-3 right-3 z-10">
-          <WishlistButton
-            item={{
-              productId: product.id,
-              productSlug: product.slug,
-              productName: product.name,
-              categoryName: product.categories.name,
-              imageUrl: image?.image_url ?? "",
-              imageAlt: image?.alt_text ?? product.name,
-              basePrice: price,
-              inStock,
-            }}
-            size="sm"
-          />
-        </div>
+        {showWishlist ? (
+          <div className="absolute top-3 right-3 z-10">
+            <WishlistButton
+              item={{
+                productId: product.id,
+                productSlug: product.slug,
+                productName: product.name,
+                categoryName: product.categories.name,
+                imageUrl: image?.image_url ?? "",
+                imageAlt: image?.alt_text ?? product.name,
+                basePrice: price,
+                inStock,
+              }}
+              size="sm"
+            />
+          </div>
+        ) : null}
       </div>
     </article>
   );
