@@ -47,6 +47,7 @@ export const createProductSchema = z
       .optional()
       .transform((v) => (v === 0 ? null : (v ?? null))),
     material: z.string().trim().min(1, "Material is required.").max(120),
+    productType: z.string().trim().max(80).optional().default(""),
     color: z.string().trim().min(1, "Colour is required.").max(80),
     isActive: z.boolean().default(true),
     stockQuantity: z.coerce.number().int().min(0, "Stock must be 0 or more.").optional(),

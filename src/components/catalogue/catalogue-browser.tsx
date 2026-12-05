@@ -1,16 +1,17 @@
 import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { redirect } from "next/navigation";
-import { getActiveCategories, getCatalogueProducts } from "@/lib/catalogue";
+import { getActiveCategories, getActiveCatalogueFilterConfiguration, getCatalogueProducts } from "@/lib/catalogue";
 import {
   buildCatalogueHref,
   parseCatalogueFilters,
   type CatalogueSearchParams,
 } from "@/lib/catalogue-filters";
 import { ProductCard } from "./product-card";
-import { CataloguePriceRange } from "./catalogue-price-range";
 import { CatalogueSortSelect } from "./catalogue-sort-select";
 import { AutoSubmitFilterForm } from "./auto-submit-filter-form";
+import { CataloguePriceRange } from "./catalogue-price-range";
+import { getVisibleCatalogueFilters } from "@/lib/catalogue-filter-config";
 
 interface CatalogueBrowserProps {
   pathname: string;
@@ -107,10 +108,14 @@ export async function CatalogueBrowser({
   pinnedOnly,
   showCategoryFilter = true,
 }: CatalogueBrowserProps) {
-  const filters = parseCatalogueFilters(searchParams);
-  const categories = showCategoryFilter ? await getActiveCategories() : [];
+  const [configuration, categories] = await Promise.all([
+    categorySlug ? getActiveCatalogueFilterConfiguration(categorySlug) : Promise.resolve(null),
+    showCategoryFilter ? getActiveCategories() : Promise.resolve([]),
+  ]);
+  const filters = parseCatalogueFilters(searchParams, configuration);
   const { products, total, pageSize, redirectPage } = await getCatalogueProducts({
     filters,
+    configuration,
     categorySlug,
     collectionSlug,
     pinnedOnly,
@@ -177,31 +182,6 @@ export async function CatalogueBrowser({
             </summary>
             <AutoSubmitFilterForm action={pathname} className="mt-4">
             <div className="grid gap-0 sm:grid-cols-2 lg:grid-cols-1">
-              {categorySlug === "clothing" ? (
-                <fieldset className="border-b border-border py-5">
-                  <legend className="mb-4 flex w-full items-center justify-between text-sm font-semibold text-foreground">
-                    Categories <span aria-hidden="true" className="text-muted-foreground">−</span>
-                  </legend>
-                  <div className="grid gap-3 pl-1 text-sm">
-                    <label className="flex items-center gap-3 font-medium text-brand-burgundy">
-                      <input type="radio" name="clothingType" value="" defaultChecked={!filters.clothingType} className="size-3.5 accent-brand-burgundy" />
-                      All Categories
-                    </label>
-                    <label className="flex items-center gap-3 text-foreground">
-                      <input type="radio" name="clothingType" value="saree" defaultChecked={filters.clothingType === "saree"} className="size-3.5 accent-brand-burgundy" />
-                      Saree
-                    </label>
-                    <label className="flex items-center gap-3 text-foreground">
-                      <input type="radio" name="clothingType" value="lehenga" defaultChecked={filters.clothingType === "lehenga"} className="size-3.5 accent-brand-burgundy" />
-                      Lehenga
-                    </label>
-                    <label className="flex items-center gap-3 text-foreground">
-                      <input type="radio" name="clothingType" value="kurta" defaultChecked={filters.clothingType === "kurta"} className="size-3.5 accent-brand-burgundy" />
-                      Kurta
-                    </label>
-                  </div>
-                </fieldset>
-              ) : null}
               {showCategoryFilter ? (
                 <fieldset className="border-b border-border py-5">
                   <legend className="mb-4 flex w-full items-center justify-between text-sm font-semibold text-foreground">
@@ -221,41 +201,31 @@ export async function CatalogueBrowser({
                   </div>
                 </fieldset>
               ) : null}
-              <fieldset className="border-b border-border py-5">
-                <legend className="flex w-full items-center justify-between text-sm font-semibold text-foreground">
-                  Price Range <span aria-hidden="true" className="text-muted-foreground">−</span>
-                </legend>
-                <CataloguePriceRange minPrice={filters.minPrice} maxPrice={filters.maxPrice} />
-              </fieldset>
-              {categorySlug === "clothing" ? (
-                <fieldset className="border-b border-border py-5">
-                  <legend className="mb-4 flex w-full items-center justify-between text-sm font-semibold text-foreground">
-                    Size <span aria-hidden="true" className="text-muted-foreground">−</span>
-                  </legend>
-                  <div className="grid grid-cols-4 gap-2">
-                    {["XS", "S", "M", "L", "XL", "XXL", "Free Size"].map((size) => (
-                      <label key={size}>
-                        <input type="radio" name="size" value={size} defaultChecked={filters.size === size} className="peer sr-only" />
-                        <span className="flex min-h-9 cursor-pointer items-center justify-center rounded border border-border px-2 text-xs font-medium peer-checked:border-brand-burgundy peer-checked:bg-brand-burgundy peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-brand-burgundy hover:border-brand-burgundy">
-                          {size}
-                        </span>
-                      </label>
-                    ))}
-                  </div>
-                  <input type="radio" name="size" value="" defaultChecked={!filters.size} className="sr-only" />
-                </fieldset>
-              ) : null}
-              {categorySlug === "clothing" ? (
-                <fieldset className="grid gap-3 border-b border-border py-5 text-sm">
-                  <legend className="flex w-full items-center justify-between text-sm font-semibold text-foreground">
-                    Collections <span aria-hidden="true" className="text-muted-foreground">−</span>
-                  </legend>
-                  <label className="flex items-center gap-3">
-                    <input type="checkbox" name="newArrivals" value="1" defaultChecked={filters.newArrivals} className="size-4 accent-brand-burgundy" />
-                    New Arrivals
-                  </label>
-                </fieldset>
-              ) : null}
+              {getVisibleCatalogueFilters(configuration).map((filter) => {
+                const selected = filters.dynamic[filter.id];
+                const options = filter.options.filter((option) => option.enabled).sort((a, b) => a.order - b.order);
+                return (
+                  <fieldset key={filter.id} className="border-b border-border py-5">
+                    <legend className="mb-4 flex w-full items-center justify-between text-sm font-semibold text-foreground">{filter.label}<span aria-hidden="true" className="text-muted-foreground">−</span></legend>
+                    {filter.type === "price-range" ? (
+                      <CataloguePriceRange
+                        minPrice={selected?.minPrice}
+                        maxPrice={selected?.maxPrice}
+                        minBound={filter.price?.min ?? 0}
+                        maxBound={filter.price?.max ?? 10000}
+                        step={filter.price?.step ?? 100}
+                        parameterPrefix={`filter.${filter.id}`}
+                      />
+                    ) : filter.type === "dropdown" ? (
+                      <select name={`filter.${filter.id}`} defaultValue={selected?.values[0] ?? ""} className="h-10 w-full rounded-md border border-border bg-white px-3 text-sm text-foreground"><option value="">All</option>{options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
+                    ) : filter.type === "multi-select" ? (
+                      <select name={`filter.${filter.id}`} multiple defaultValue={selected?.values ?? []} className="min-h-24 w-full rounded-md border border-border bg-white px-3 py-2 text-sm text-foreground">{options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
+                    ) : (
+                      <div className="grid gap-3 pl-1 text-sm">{options.map((option) => <label key={option.value} className="flex items-center gap-3"><input type="checkbox" name={`filter.${filter.id}`} value={option.value} defaultChecked={selected?.values.includes(option.value)} className="size-4 accent-brand-burgundy" />{option.label}</label>)}</div>
+                    )}
+                  </fieldset>
+                );
+              })}
             </div>
             </AutoSubmitFilterForm>
           </details>

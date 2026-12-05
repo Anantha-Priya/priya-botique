@@ -43,6 +43,7 @@ export interface EditableProductData {
   price: number;
   compareAtPrice: number | null;
   material: string;
+  productType: string;
   color: string;
   categorySlug: ProductCategorySlug;
   isActive: boolean;
@@ -174,6 +175,7 @@ export function ProductForm({
     initialProduct?.compareAtPrice != null ? String(initialProduct.compareAtPrice) : "",
   );
   const [material, setMaterial] = useState(initialProduct?.material ?? "");
+  const [productType, setProductType] = useState(initialProduct?.productType ?? "");
   const [color, setColor] = useState(initialProduct?.color ?? "");
   const [stockQuantity, setStockQuantity] = useState(
     initialProduct ? String(initialProduct.stockQuantity) : "10",
@@ -386,6 +388,7 @@ export function ProductForm({
         price: numericPrice,
         compareAtPrice: numericCompareAt,
         material: material.trim(),
+        productType: productType.trim(),
         color: color.trim(),
         isActive,
         ...(isClothing
@@ -914,6 +917,11 @@ export function ProductForm({
               }
               className="min-h-11 rounded-lg border border-border bg-background px-3 text-sm text-foreground"
             />
+          </label>
+
+          <label className="grid gap-1.5 text-sm font-medium text-foreground">
+            Product type <span className="text-xs font-normal text-muted-foreground">Optional; use this for values such as Saree, Necklace, or Potli.</span>
+            <input type="text" value={productType} onChange={(event) => setProductType(event.target.value)} maxLength={80} placeholder="e.g. Saree" className="min-h-11 rounded-lg border border-border bg-background px-3 text-sm text-foreground" />
           </label>
 
           <label className="grid gap-1.5 text-sm font-medium text-foreground">

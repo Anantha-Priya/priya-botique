@@ -71,6 +71,7 @@ export async function POST(request: NextRequest) {
       attributes: {
         material: data.material,
         color: data.color,
+        ...(data.productType ? { product_type: data.productType } : {}),
       },
       base_price: data.price,
       compare_at_price: data.compareAtPrice ?? null,

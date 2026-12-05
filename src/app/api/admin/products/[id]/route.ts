@@ -49,7 +49,7 @@ export async function PATCH(
 
   const { data: existingProduct, error: existingError } = await admin.supabase
     .from("products")
-    .select("id,slug")
+    .select("id,slug,attributes")
     .eq("id", id)
     .maybeSingle();
 
@@ -70,6 +70,14 @@ export async function PATCH(
     return NextResponse.json({ error: "Selected category was not found." }, { status: 404 });
   }
 
+  const productAttributes: Record<string, unknown> = {
+    ...((existingProduct.attributes ?? {}) as Record<string, unknown>),
+    material: data.material,
+    color: data.color,
+  };
+  if (data.productType) productAttributes.product_type = data.productType;
+  else delete productAttributes.product_type;
+
   const { data: updatedProduct, error: updateError } = await admin.supabase
     .from("products")
     .update({
@@ -77,10 +85,7 @@ export async function PATCH(
       name: data.name,
       description: data.description,
       fabric: data.material,
-      attributes: {
-        material: data.material,
-        color: data.color,
-      },
+      attributes: productAttributes,
       base_price: data.price,
       compare_at_price: data.compareAtPrice ?? null,
       is_active: data.isActive,
@@ -99,7 +104,7 @@ export async function PATCH(
   // Sync product_variants safely without deleting referenced rows
   const { data: existingVariants, error: variantsFetchError } = await admin.supabase
     .from("product_variants")
-    .select("id,size,is_default")
+    .select("id,size,is_default,attributes")
     .eq("product_id", id);
 
   if (variantsFetchError) {
@@ -145,7 +150,7 @@ export async function PATCH(
           .from("product_variants")
           .update({
             color: data.color,
-            attributes: { material: data.material },
+            attributes: { ...((match.attributes ?? {}) as Record<string, unknown>), material: data.material },
             stock_quantity: item.stock,
             is_active: true,
             is_default: isDefault,
@@ -201,7 +206,7 @@ export async function PATCH(
         .update({
           size: null,
           color: data.color,
-          attributes: { material: data.material },
+          attributes: { ...((stdVariant.attributes ?? {}) as Record<string, unknown>), material: data.material },
           stock_quantity: data.stockQuantity ?? 0,
           is_active: true,
           is_default: true,

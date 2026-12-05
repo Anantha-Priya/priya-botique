@@ -61,6 +61,20 @@ test("jewellery and accessories do not require clothing sizes", () => {
   assert.equal(accessories.success, true);
 });
 
+test("optional product type is trimmed and stored for category-type filtering", () => {
+  const result = createProductSchema.safeParse({
+    categorySlug: "jewellery",
+    name: "Kundan Choker",
+    price: 8900,
+    material: "Gold-Plated Brass",
+    color: "Gold",
+    productType: " Necklace ",
+    stockQuantity: 2,
+  });
+  assert.equal(result.success, true);
+  assert.equal(result.data.productType, "Necklace");
+});
+
 test("pricing validation enforces mandatory selling price > 0 and optional original price > selling price", () => {
   // 1. Only selling price
   const onlySelling = createProductSchema.safeParse({

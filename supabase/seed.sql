@@ -20,6 +20,22 @@ values
   )
 on conflict (slug) do nothing;
 
+insert into public.catalogue_filter_configurations (category_slug, filters)
+values
+  (
+    'clothing',
+    '[{"id":"clothing-type","label":"Clothing Type","source":"product.attribute:product_type","type":"dropdown","enabled":true,"order":0,"options":[]},{"id":"size","label":"Size","source":"variant.size","type":"multi-select","enabled":true,"order":1,"options":[]},{"id":"colour","label":"Colour","source":"variant.color","type":"checkbox","enabled":true,"order":2,"options":[]},{"id":"material","label":"Material","source":"product.fabric","type":"dropdown","enabled":true,"order":3,"options":[]},{"id":"price","label":"Price","source":"product.base_price","type":"price-range","enabled":true,"order":4,"options":[],"price":{"min":0,"max":100000,"step":500}}]'::jsonb
+  ),
+  (
+    'jewellery',
+    '[{"id":"jewellery-type","label":"Jewellery Type","source":"product.attribute:product_type","type":"dropdown","enabled":true,"order":0,"options":[]},{"id":"colour","label":"Colour","source":"variant.color","type":"checkbox","enabled":true,"order":1,"options":[]},{"id":"material","label":"Material","source":"product.fabric","type":"dropdown","enabled":true,"order":2,"options":[]},{"id":"price","label":"Price","source":"product.base_price","type":"price-range","enabled":true,"order":3,"options":[],"price":{"min":0,"max":100000,"step":500}}]'::jsonb
+  ),
+  (
+    'accessories',
+    '[{"id":"accessory-type","label":"Accessory Type","source":"product.attribute:product_type","type":"dropdown","enabled":true,"order":0,"options":[]},{"id":"colour","label":"Colour","source":"variant.color","type":"checkbox","enabled":true,"order":1,"options":[]},{"id":"material","label":"Material","source":"product.fabric","type":"dropdown","enabled":true,"order":2,"options":[]},{"id":"price","label":"Price","source":"product.base_price","type":"price-range","enabled":true,"order":3,"options":[],"price":{"min":0,"max":100000,"step":500}}]'::jsonb
+  )
+on conflict (category_slug) do nothing;
+
 insert into public.products (
   category_id,
   name,

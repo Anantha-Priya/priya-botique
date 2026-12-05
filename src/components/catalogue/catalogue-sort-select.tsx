@@ -24,6 +24,11 @@ export function CatalogueSortSelect({ pathname, filters }: CatalogueSortSelectPr
       ) : null}
       {filters.inStock ? <input type="hidden" name="inStock" value="1" /> : null}
       {filters.newArrivals ? <input type="hidden" name="newArrivals" value="1" /> : null}
+      {Object.entries(filters.dynamic).flatMap(([id, selected]) => [
+        ...selected.values.map((value) => <input key={`${id}-${value}`} type="hidden" name={`filter.${id}`} value={value} />),
+        ...(selected.minPrice !== undefined ? [<input key={`${id}-min`} type="hidden" name={`filter.${id}.min`} value={selected.minPrice} />] : []),
+        ...(selected.maxPrice !== undefined ? [<input key={`${id}-max`} type="hidden" name={`filter.${id}.max`} value={selected.maxPrice} />] : []),
+      ])}
       <label htmlFor="catalogue-sort" className="whitespace-nowrap text-sm text-muted-foreground">
         Sort by:
       </label>

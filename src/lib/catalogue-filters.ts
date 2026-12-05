@@ -1,3 +1,5 @@
+import type { CatalogueFilterConfiguration } from "@/lib/catalogue-filter-config";
+
 export type CatalogueSort = "newest" | "price-asc" | "price-desc";
 export type ClothingType = "saree" | "lehenga" | "kurta";
 
@@ -15,6 +17,7 @@ export interface CatalogueFilters {
   newArrivals: boolean;
   sort: CatalogueSort;
   page: number;
+  dynamic: Record<string, { values: string[]; minPrice?: number; maxPrice?: number }>;
 }
 
 export type CatalogueSearchParams = Record<
@@ -65,6 +68,7 @@ function parsePrice(value: string | undefined): number | undefined {
 
 export function parseCatalogueFilters(
   params: CatalogueSearchParams,
+  configuration?: CatalogueFilterConfiguration | null,
 ): CatalogueFilters {
   const sortValue = firstValue(params.sort);
   const pageValue = firstValue(params.page);
@@ -80,6 +84,23 @@ export function parseCatalogueFilters(
       : "";
 
   const range = priceRange ? priceRanges[priceRange] : undefined;
+  const dynamic: CatalogueFilters["dynamic"] = {};
+  for (const filter of configuration?.filters ?? []) {
+    if (!filter.enabled) continue;
+    const key = `filter.${filter.id}`;
+    if (filter.type === "price-range") {
+      const minimum = parsePrice(firstValue(params[`${key}.min`]) ?? firstValue(params.minPrice));
+      const maximum = parsePrice(firstValue(params[`${key}.max`]) ?? firstValue(params.maxPrice));
+      if (minimum !== undefined || maximum !== undefined) dynamic[filter.id] = { values: [], minPrice: minimum, maxPrice: maximum };
+      continue;
+    }
+    const selected = (Array.isArray(params[key]) ? params[key] : [params[key]])
+      .filter((value): value is string => typeof value === "string")
+      .map((value) => cleanText(value, 100));
+    const validValues = new Set(filter.options.filter((option) => option.enabled).map((option) => option.value));
+    const values = [...new Set(selected.filter((value) => validValues.has(value)))];
+    if (values.length) dynamic[filter.id] = { values };
+  }
 
   return {
     category: cleanText(firstValue(params.category), 80).match(slugPattern)
@@ -107,6 +128,7 @@ export function parseCatalogueFilters(
       Number.isSafeInteger(parsedPage) && parsedPage > 0
         ? Math.min(parsedPage, 1_000_000)
         : 1,
+    dynamic,
   };
 }
 
@@ -132,6 +154,11 @@ export function buildCatalogueHref(
   }
   if (filters.inStock) params.set("inStock", "1");
   if (filters.newArrivals) params.set("newArrivals", "1");
+  for (const [id, selected] of Object.entries(filters.dynamic)) {
+    for (const value of selected.values) params.append(`filter.${id}`, value);
+    if (selected.minPrice !== undefined) params.set(`filter.${id}.min`, String(selected.minPrice));
+    if (selected.maxPrice !== undefined) params.set(`filter.${id}.max`, String(selected.maxPrice));
+  }
   if (filters.sort !== "newest") params.set("sort", filters.sort);
   if (page > 1) params.set("page", String(page));
 

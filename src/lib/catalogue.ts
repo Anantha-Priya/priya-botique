@@ -3,10 +3,13 @@ import { cacheLife, cacheTag } from "next/cache";
 import {
   CATALOGUE_CATEGORIES_TAG,
   CATALOGUE_COLLECTIONS_TAG,
+  CATALOGUE_FILTERS_TAG,
   CATALOGUE_PRODUCTS_TAG,
   NEW_ARRIVALS_TAG,
 } from "@/lib/catalogue-cache";
 import type { CatalogueFilters } from "@/lib/catalogue-filters";
+import type { CatalogueFilterConfiguration } from "@/lib/catalogue-filter-config";
+import { parseFilterConfiguration } from "@/lib/catalogue-filter-config";
 
 export interface CatalogueCategory {
   id: string;
@@ -79,6 +82,27 @@ export interface CataloguePageData {
 
 const pageSize = 12;
 
+export async function getActiveCatalogueFilterConfiguration(categorySlug: string): Promise<CatalogueFilterConfiguration | null> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(CATALOGUE_FILTERS_TAG);
+  const supabase = createPublicClient();
+  const { data, error } = await supabase
+    .from("catalogue_filter_configurations")
+    .select("category_slug,filters,is_active")
+    .eq("category_slug", categorySlug)
+    .eq("is_active", true)
+    .maybeSingle();
+  if (error) {
+    if (error.code === "42P01" || error.code === "PGRST205") return null;
+    throwQueryError("catalogue filter configuration", error.message);
+  }
+  if (!data) return null;
+  const configuration = parseFilterConfiguration(data, categorySlug);
+  if (!configuration) throw new Error(`Invalid filter configuration for category “${categorySlug}”.`);
+  return configuration;
+}
+
 function throwQueryError(resource: string, message: string): never {
   throw new Error(`Failed to load ${resource}: ${message}`);
 }
@@ -87,6 +111,7 @@ function buildProductQuery(
   supabase: ReturnType<typeof createPublicClient>,
   options: {
     filters: CatalogueFilters;
+    configuration?: CatalogueFilterConfiguration | null;
     categorySlug?: string;
     collectionSlug?: string;
     pinnedOnly?: boolean;
@@ -98,7 +123,10 @@ function buildProductQuery(
     filters.size ||
       filters.color ||
       (filters.attribute && filters.attributeValue) ||
-      filters.inStock,
+      filters.inStock || Object.entries(filters.dynamic).some(([id, selected]) => {
+        const filter = options.configuration?.filters.find((item) => item.id === id);
+        return filter?.source.startsWith("variant.") && selected.values.length > 0;
+      }),
   );
   const variantRelation = filterVariants
     ? "product_variants!inner(size,color,attributes,stock_quantity,is_active)"
@@ -173,6 +201,28 @@ function buildProductQuery(
     query = query
       .eq("product_variants.is_active", true)
       .gt("product_variants.stock_quantity", 0);
+  }
+
+  for (const [id, selected] of Object.entries(filters.dynamic)) {
+    const filter = options.configuration?.filters.find((item) => item.id === id && item.enabled);
+    if (!filter) continue;
+    if (filter.source === "product.base_price") {
+      if (selected.minPrice !== undefined) query = query.gte("base_price", selected.minPrice);
+      if (selected.maxPrice !== undefined) query = query.lte("base_price", selected.maxPrice);
+    } else if (selected.values.length) {
+      const values = selected.values;
+      if (filter.source === "variant.size") {
+        query = query.in("product_variants.size", values).eq("product_variants.is_active", true);
+      } else if (filter.source === "variant.color") {
+        query = query.in("product_variants.color", values).eq("product_variants.is_active", true);
+      } else if (filter.source === "product.fabric") {
+        query = query.in("fabric", values);
+      } else if (filter.source.startsWith("product.attribute:")) {
+        query = query.in(`attributes->>${filter.source.slice("product.attribute:".length)}`, values);
+      } else if (filter.source.startsWith("variant.attribute:")) {
+        query = query.in(`product_variants.attributes->>${filter.source.slice("variant.attribute:".length)}`, values).eq("product_variants.is_active", true);
+      }
+    }
   }
 
   if (filters.sort === "price-asc") {
@@ -488,6 +538,7 @@ export async function getPinnedNewArrivals(
 
 export async function getCatalogueProducts(options: {
   filters: CatalogueFilters;
+  configuration?: CatalogueFilterConfiguration | null;
   categorySlug?: string;
   collectionSlug?: string;
   pinnedOnly?: boolean;

@@ -123,6 +123,7 @@ async function EditProductContent({ params }: EditProductPageProps) {
         ? Number(product.compare_at_price)
         : null,
     material,
+    productType: typeof productAttributes.product_type === "string" ? productAttributes.product_type : "",
     color,
     categorySlug,
     isActive: product.is_active,
