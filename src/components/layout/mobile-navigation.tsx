@@ -25,7 +25,7 @@ import { useWishlistStore } from "@/stores/wishlist-store";
 import { useIsClient } from "@/hooks/use-is-client";
 import { useAuthRequired } from "@/components/auth/auth-required-provider";
 
-export function MobileNavigation() {
+export function MobileNavigation({ isAdmin = false }: { isAdmin?: boolean }) {
   const router = useRouter();
   const { isAuthenticated, requireAuthentication } = useAuthRequired();
   const [open, setOpen] = useState(false);
@@ -105,7 +105,7 @@ export function MobileNavigation() {
               <ul className="space-y-1">
                 {utilityNavigation.map((item) => {
                   const badge =
-                    isClient && isAuthenticated && item.label === "Shopping bag" && cartCount > 0
+                    isClient && isAuthenticated && item.label === "Cart" && cartCount > 0
                       ? cartCount
                       : isClient && isAuthenticated && item.label === "Wishlist" && wishlistCount > 0
                         ? wishlistCount
@@ -139,6 +139,17 @@ export function MobileNavigation() {
                     </li>
                   );
                 })}
+                {isAdmin ? (
+                  <li>
+                    <Link
+                      href="/admin/dashboard"
+                      className="flex min-h-11 items-center rounded-md px-3 text-sm text-muted-foreground hover:bg-secondary hover:text-foreground"
+                      onClick={closeMenu}
+                    >
+                      Admin Dashboard
+                    </Link>
+                  </li>
+                ) : null}
               </ul>
             </nav>
           </div>

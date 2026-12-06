@@ -14,21 +14,21 @@ export function BrandStorySection() {
         {/* Left Content */}
         <div className="flex flex-col justify-center">
           <p className="text-xs font-semibold uppercase tracking-[0.22em] text-brand-burgundy">
-            A NOTE FROM PRIYA
+            THE PRIYA PROMISE
           </p>
 
           <h2
             id="brand-story-title"
             className="mt-3 max-w-xl text-3xl leading-tight font-medium sm:text-4xl lg:text-5xl"
           >
-            Where elegance meets your individuality.
+            Made for moments that feel unmistakably yours.
           </h2>
 
           <p className="mt-5 max-w-xl text-sm leading-7 text-muted-foreground sm:text-base">
-            Every style tells a story, and yours deserves to be beautiful.
-            Discover thoughtfully chosen clothing, jewellery, and
-            accessories that celebrate your uniqueness, inspire confidence,
-            and make every moment feel special.
+            Born from a love of fine weaves and quiet details, PRIYA&rsquo;S BOUTIQUE
+            brings together heritage-inspired attire, classic jewellery, and
+            artisanal accents—each chosen to help you step out feeling poised,
+            radiant, and effortlessly yourself.
           </p>
         </div>
 
@@ -63,7 +63,7 @@ export function BrandStorySection() {
     </div>
 
     <p className="mt-4 max-w-full text-[0.55rem] font-medium uppercase leading-relaxed tracking-[0.12em] text-brand-champagne sm:text-[0.65rem] sm:tracking-[0.2em]">
-      An Expression of Grace, A Reflection of You.
+      Timeless Craft · Modern Grace
     </p>
 
   </div>

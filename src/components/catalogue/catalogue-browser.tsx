@@ -1,7 +1,12 @@
 import Link from "next/link";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronDown } from "lucide-react";
 import { redirect } from "next/navigation";
-import { getActiveCategories, getActiveCatalogueFilterConfiguration, getCatalogueProducts } from "@/lib/catalogue";
+import {
+  getActiveCategories,
+  getActiveCatalogueFacetValues,
+  getActiveCatalogueFilterConfiguration,
+  getCatalogueProducts,
+} from "@/lib/catalogue";
 import {
   buildCatalogueHref,
   parseCatalogueFilters,
@@ -99,6 +104,27 @@ function GoldenCornerFlower({ className }: { className?: string }) {
   );
 }
 
+function getColorSwatch(color: string): string {
+  const name = color.trim().toLowerCase();
+  if (/rose gold/.test(name)) return "#B76E79";
+  if (/champagne/.test(name)) return "#F7E7CE";
+  if (/burgundy|maroon|wine/.test(name)) return "#6D263B";
+  if (/red|crimson|scarlet/.test(name)) return "#B42332";
+  if (/pink|rose/.test(name)) return "#D96C9D";
+  if (/orange|rust|copper/.test(name)) return "#C76B32";
+  if (/yellow|mustard/.test(name)) return "#D5A900";
+  if (/gold/.test(name)) return "#C5A572";
+  if (/green|olive/.test(name)) return "#39744A";
+  if (/teal|turquoise/.test(name)) return "#268A8A";
+  if (/blue|navy/.test(name)) return "#416A9C";
+  if (/purple|violet|lavender/.test(name)) return "#80549A";
+  if (/brown|coffee/.test(name)) return "#795548";
+  if (/silver|grey|gray/.test(name)) return "#9A9A9A";
+  if (/white|ivory|cream/.test(name)) return "#F7F3EC";
+  if (/black/.test(name)) return "#292522";
+  return "#6D263B";
+}
+
 export async function CatalogueBrowser({
   pathname,
   title,
@@ -108,9 +134,12 @@ export async function CatalogueBrowser({
   pinnedOnly,
   showCategoryFilter = true,
 }: CatalogueBrowserProps) {
-  const [configuration, categories] = await Promise.all([
+  const [configuration, categories, clothingFacets] = await Promise.all([
     categorySlug ? getActiveCatalogueFilterConfiguration(categorySlug) : Promise.resolve(null),
     showCategoryFilter ? getActiveCategories() : Promise.resolve([]),
+    categorySlug === "clothing"
+      ? getActiveCatalogueFacetValues(categorySlug)
+      : Promise.resolve({ sizes: [], colors: [] }),
   ]);
   const filters = parseCatalogueFilters(searchParams, configuration);
   const { products, total, pageSize, redirectPage } = await getCatalogueProducts({
@@ -127,6 +156,11 @@ export async function CatalogueBrowser({
 
   const totalPages = Math.ceil(total / pageSize);
   const lastPage = Math.max(1, totalPages);
+  const visibleFilters = getVisibleCatalogueFilters(configuration);
+  const priceFilter = visibleFilters.find(
+    (filter) => filter.source === "product.base_price",
+  );
+  const clothingFilters = categorySlug === "clothing";
 
   if (filters.page > lastPage) {
     redirect(buildCatalogueHref(pathname, filters, lastPage));
@@ -176,9 +210,13 @@ export async function CatalogueBrowser({
 
       <div className="grid gap-6 lg:grid-cols-[250px_minmax(0,1fr)] lg:items-start lg:gap-8">
         <aside className="relative lg:sticky lg:top-6">
-          <details open className="group">
-            <summary className="cursor-pointer list-none border-b border-border pb-3 pr-14 font-heading text-lg font-semibold uppercase text-foreground">
+          <details className="group">
+            <summary className="flex cursor-pointer list-none items-center justify-between border-b border-border pb-3 pr-2 font-heading text-lg font-semibold uppercase text-foreground [&::-webkit-details-marker]:hidden">
               Filters
+              <ChevronDown
+                aria-hidden="true"
+                className="size-4 text-brand-burgundy transition-transform group-open:rotate-180"
+              />
             </summary>
             <AutoSubmitFilterForm action={pathname} className="mt-4">
             <div className="grid gap-0 sm:grid-cols-2 lg:grid-cols-1">
@@ -201,7 +239,152 @@ export async function CatalogueBrowser({
                   </div>
                 </fieldset>
               ) : null}
-              {getVisibleCatalogueFilters(configuration).map((filter) => {
+              {clothingFilters ? (
+                <fieldset className="border-b border-border py-5">
+                  <legend className="mb-4 text-sm font-semibold text-foreground">
+                    Clothing Type
+                  </legend>
+                  <div className="grid gap-3 pl-1 text-sm">
+                    {[
+                      { value: "", label: "All Clothing" },
+                      { value: "saree", label: "Saree" },
+                      { value: "kurta", label: "Kurta" },
+                      { value: "lehenga", label: "Lehenga" },
+                    ].map((type) => (
+                      <label key={type.value} className="flex items-center gap-3">
+                        <input
+                          type="radio"
+                          name="clothingType"
+                          value={type.value}
+                          defaultChecked={filters.clothingType === type.value}
+                          className="size-4 accent-brand-burgundy"
+                        />
+                        {type.label}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              ) : null}
+              {clothingFilters ? (
+                <fieldset className="border-b border-border py-5">
+                  <legend className="mb-3 text-sm font-semibold text-foreground">
+                    Price Range
+                  </legend>
+                  <CataloguePriceRange
+                    minPrice={priceFilter ? filters.dynamic[priceFilter.id]?.minPrice : filters.minPrice}
+                    maxPrice={priceFilter ? filters.dynamic[priceFilter.id]?.maxPrice : filters.maxPrice}
+                    minBound={0}
+                    maxBound={100000}
+                    step={500}
+                    parameterPrefix={priceFilter ? `filter.${priceFilter.id}` : ""}
+                  />
+                </fieldset>
+              ) : null}
+              {clothingFilters ? (
+                <fieldset className="border-b border-border py-5">
+                  <legend className="mb-4 text-sm font-semibold text-foreground">
+                    Color
+                  </legend>
+                  {clothingFacets.colors.length ? (
+                    <div className="flex flex-wrap gap-3">
+                      {clothingFacets.colors.map((color) => (
+                        <label
+                          key={color}
+                          className="group/color flex cursor-pointer flex-col items-center gap-1.5"
+                          title={color}
+                        >
+                          <input
+                            type="radio"
+                            name="color"
+                            value={color}
+                            defaultChecked={filters.color === color}
+                            aria-label={color}
+                            className="peer sr-only"
+                          />
+                          <span
+                            aria-hidden="true"
+                            className="grid size-8 place-items-center rounded-full border border-brand-charcoal/15 ring-brand-burgundy transition group-hover/color:ring-2 peer-checked:ring-2 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-burgundy"
+                            style={{ backgroundColor: getColorSwatch(color) }}
+                          >
+                            {filters.color === color ? (
+                              <span className="size-2 rounded-full bg-white shadow-sm" />
+                            ) : null}
+                          </span>
+                          <span className="max-w-14 truncate text-[10px] text-muted-foreground">
+                            {color}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">
+                      Colors will appear here as they are added to clothing variants.
+                    </p>
+                  )}
+                  {filters.color ? (
+                    <label className="mt-3 inline-flex cursor-pointer items-center gap-2 text-xs text-brand-burgundy">
+                      <input
+                        type="radio"
+                        name="color"
+                        value=""
+                        defaultChecked={!filters.color}
+                        className="size-3.5 accent-brand-burgundy"
+                      />
+                      Clear color
+                    </label>
+                  ) : null}
+                </fieldset>
+              ) : null}
+              {clothingFilters ? (
+                <details className="group border-b border-border py-5" open={filters.sizes.length > 0}>
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-foreground [&::-webkit-details-marker]:hidden">
+                    <span>
+                      Size
+                      {filters.sizes.length ? (
+                        <span className="ml-2 text-xs font-normal text-brand-burgundy">
+                          {filters.sizes.length} selected
+                        </span>
+                      ) : null}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="text-lg leading-none text-brand-burgundy transition-transform group-open:rotate-45"
+                    >
+                      +
+                    </span>
+                  </summary>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {clothingFacets.sizes.map((size) => (
+                      <label key={size} className="cursor-pointer">
+                        <input
+                          type="checkbox"
+                          name="sizes"
+                          value={size}
+                          defaultChecked={filters.sizes.includes(size)}
+                          className="peer sr-only"
+                        />
+                        <span className="inline-flex min-h-9 min-w-10 items-center justify-center rounded-md border border-brand-champagne/45 bg-card px-2.5 text-xs font-medium text-foreground transition-colors hover:border-brand-burgundy/50 peer-checked:border-brand-burgundy peer-checked:bg-brand-burgundy peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-burgundy">
+                          {size}
+                        </span>
+                      </label>
+                    ))}
+                    {!clothingFacets.sizes.length ? (
+                      <p className="text-xs text-muted-foreground">
+                        Sizes will appear here as they are added to clothing variants.
+                      </p>
+                    ) : null}
+                  </div>
+                </details>
+              ) : null}
+              {visibleFilters
+                .filter((filter) =>
+                  !clothingFilters ||
+                  (filter.source !== "product.base_price" &&
+                    filter.source !== "variant.size" &&
+                    filter.source !== "variant.color" &&
+                    filter.source !== "product.attribute:product_type"),
+                )
+                .map((filter) => {
                 const selected = filters.dynamic[filter.id];
                 const options = filter.options.filter((option) => option.enabled).sort((a, b) => a.order - b.order);
                 return (
@@ -212,8 +395,8 @@ export async function CatalogueBrowser({
                         minPrice={selected?.minPrice}
                         maxPrice={selected?.maxPrice}
                         minBound={filter.price?.min ?? 0}
-                        maxBound={filter.price?.max ?? 10000}
-                        step={filter.price?.step ?? 100}
+                        maxBound={filter.price?.max ?? 100000}
+                        step={filter.price?.step ?? 500}
                         parameterPrefix={`filter.${filter.id}`}
                       />
                     ) : filter.type === "dropdown" ? (

@@ -82,6 +82,73 @@ export interface CataloguePageData {
 
 const pageSize = 12;
 
+export interface CatalogueFacetValues {
+  sizes: string[];
+  colors: string[];
+}
+
+export async function getActiveCatalogueFacetValues(
+  categorySlug: string,
+): Promise<CatalogueFacetValues> {
+  "use cache";
+  cacheLife("minutes");
+  cacheTag(CATALOGUE_PRODUCTS_TAG, `catalogue:facets:${categorySlug.slice(0, 220)}`);
+
+  const supabase = createPublicClient();
+  const { data, error } = await supabase
+    .from("products")
+    .select("categories!inner(slug,is_active),product_variants!inner(size,color,is_active)")
+    .eq("categories.slug", categorySlug)
+    .eq("categories.is_active", true)
+    .eq("is_active", true)
+    .eq("product_variants.is_active", true)
+    .limit(10000)
+    .overrideTypes<
+      { product_variants: { size: string | null; color: string | null; is_active: boolean }[] }[],
+      { merge: false }
+    >();
+
+  if (error) {
+    throwQueryError("catalogue filter values", error.message);
+  }
+
+  const sizes = new Set<string>();
+  const colors = new Set<string>();
+  for (const product of data ?? []) {
+    for (const variant of product.product_variants) {
+      if (variant.size?.trim()) sizes.add(variant.size.trim());
+      if (variant.color?.trim()) colors.add(variant.color.trim());
+    }
+  }
+
+  const preferredSizes = [
+    "XS", "S", "M", "L", "XL", "XXL", "3XL", "4XL", "5XL", "Free Size",
+    "28", "30", "32", "34", "36", "38", "40", "42", "44", "46", "48",
+  ];
+  const sizesInCatalogue = [...sizes];
+  sizesInCatalogue.sort((left, right) => {
+    const leftIndex = preferredSizes.findIndex(
+      (size) => size.toLowerCase() === left.toLowerCase(),
+    );
+    const rightIndex = preferredSizes.findIndex(
+      (size) => size.toLowerCase() === right.toLowerCase(),
+    );
+    if (leftIndex !== -1 || rightIndex !== -1) {
+      if (leftIndex === -1) return 1;
+      if (rightIndex === -1) return -1;
+      return leftIndex - rightIndex;
+    }
+    return left.localeCompare(right, undefined, { numeric: true, sensitivity: "base" });
+  });
+
+  return {
+    sizes: sizesInCatalogue,
+    colors: [...colors].sort((left, right) =>
+      left.localeCompare(right, undefined, { sensitivity: "base" }),
+    ),
+  };
+}
+
 export async function getActiveCatalogueFilterConfiguration(categorySlug: string): Promise<CatalogueFilterConfiguration | null> {
   "use cache";
   cacheLife("minutes");
@@ -121,6 +188,7 @@ function buildProductQuery(
   const { filters, categorySlug, collectionSlug, pinnedOnly } = options;
   const filterVariants = Boolean(
     filters.size ||
+      filters.sizes.length > 0 ||
       filters.color ||
       (filters.attribute && filters.attributeValue) ||
       filters.inStock || Object.entries(filters.dynamic).some(([id, selected]) => {
@@ -168,11 +236,18 @@ function buildProductQuery(
     query = query.eq("categories.slug", filters.category);
   }
   if (filters.clothingType) {
-    if (filters.clothingType === "kurta") {
-      query = query.or("name.ilike.%kurta%,name.ilike.%kurti%");
-    } else {
-      query = query.ilike("name", `%${filters.clothingType}%`);
-    }
+    const typePatterns =
+      filters.clothingType === "kurta"
+        ? ["kurta", "kurti"]
+        : [filters.clothingType];
+    query = query.or(
+      typePatterns
+        .flatMap((type) => [
+          `name.ilike.%${type}%`,
+          `attributes->>product_type.ilike.%${type}%`,
+        ])
+        .join(","),
+    );
   }
   if (collectionSlug) {
     query = query.eq("collection_products.collections.slug", collectionSlug);
@@ -186,6 +261,11 @@ function buildProductQuery(
   if (filters.size) {
     query = query
       .eq("product_variants.size", filters.size)
+      .eq("product_variants.is_active", true);
+  }
+  if (filters.sizes.length) {
+    query = query
+      .in("product_variants.size", filters.sizes)
       .eq("product_variants.is_active", true);
   }
   if (filters.color) {

@@ -10,6 +10,7 @@ export interface CatalogueFilters {
   maxPrice?: number;
   priceRange: string;
   size: string;
+  sizes: string[];
   color: string;
   attribute: string;
   attributeValue: string;
@@ -85,6 +86,12 @@ export function parseCatalogueFilters(
 
   const range = priceRange ? priceRanges[priceRange] : undefined;
   const dynamic: CatalogueFilters["dynamic"] = {};
+  const sizes = [...new Set(
+    (Array.isArray(params.sizes) ? params.sizes : [params.sizes])
+      .filter((value): value is string => typeof value === "string")
+      .map((value) => cleanText(value, 40))
+      .filter(Boolean),
+  )].slice(0, 40);
   for (const filter of configuration?.filters ?? []) {
     if (!filter.enabled) continue;
     const key = `filter.${filter.id}`;
@@ -113,6 +120,7 @@ export function parseCatalogueFilters(
     maxPrice: range ? range.max : parsePrice(firstValue(params.maxPrice)),
     priceRange,
     size: cleanText(firstValue(params.size), 40),
+    sizes,
     color: cleanText(firstValue(params.color), 40),
     attribute: allowedAttributes.has(firstValue(params.attribute) ?? "")
       ? firstValue(params.attribute) ?? ""
@@ -147,6 +155,7 @@ export function buildCatalogueHref(
     if (filters.maxPrice !== undefined) params.set("maxPrice", String(filters.maxPrice));
   }
   if (filters.size) params.set("size", filters.size);
+  for (const size of filters.sizes) params.append("sizes", size);
   if (filters.color) params.set("color", filters.color);
   if (filters.attribute && filters.attributeValue) {
     params.set("attribute", filters.attribute);

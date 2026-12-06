@@ -24,9 +24,6 @@ export function CategorySection() {
               A world of your own
             </h2>
           </div>
-          <p className="max-w-md text-sm leading-6 text-muted-foreground sm:text-base">
-             &quot; Explore beautiful finds that bring a little more charm to every day &quot;.
-          </p>
         </div>
 
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">

@@ -11,16 +11,16 @@ import {
 
 const heroSlides = [
   {
-    src: "/images/homepage-slide-saree.jpg",
-    alt: "Woman wearing a green and gold South Indian silk saree outdoors.",
+    src: "/images/homepage-jewellery.webp",
+    alt: "Bride wearing gold temple jewellery with a gold silk saree.",
   },
   {
     src: "/images/homepage-slide-kurta.jpg",
     alt: "Woman wearing a bright yellow and green traditional kurta outfit.",
   },
   {
-    src: "/images/homepage-slide-jewellery.jpg",
-    alt: "Traditional South Indian gold temple jewellery worn with a silk saree.",
+    src: "/images/homepage-slide-saree.jpg",
+    alt: "Woman wearing a green and gold South Indian silk saree outdoors.",
   },
 ] as const;
 
@@ -102,24 +102,25 @@ export function HomeHero() {
       <div className="relative z-10 mx-auto flex min-h-[calc(100svh-8rem)] max-w-7xl items-center px-5 pt-14 pb-24 sm:px-8 lg:px-14">
         <div className="max-w-2xl">
           <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#f4d8a4]">
-             PRIYA · A SOUTH INDIAN BOUTIQUE
+             PRIYA&rsquo;S BOUTIQUE · CHENNAI
           </p>
           <h1
             id="home-hero-title"
             className="mt-6 max-w-xl text-5xl leading-[1.08] font-medium tracking-tight text-white sm:text-6xl lg:text-7xl"
           >
-            Silk, colour, and a sense of home.
+            Crafted to be remembered.
           </h1>
           <p className="mt-6 max-w-lg text-base leading-7 text-white/85 sm:text-lg sm:leading-8">
-            A first look at PRIYA’s South Indian-inspired edit of clothing,
-            jewellery, and accessories.
+            Timeless Kanjivarams, temple-inspired jewellery, and handcrafted
+            accessories curated for moments that stay with you.
+
           </p>
            <div className="mt-8 flex flex-wrap items-center gap-5">
              <Link
                href="#categories"
                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-burgundy px-6 text-sm font-semibold text-white transition-colors hover:bg-brand-burgundy/90"
              >
-               Meet the categories
+               Discover Your Style
                <ArrowDown aria-hidden="true" className="size-4" />
              </Link>
            </div>

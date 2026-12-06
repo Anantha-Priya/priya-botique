@@ -72,9 +72,6 @@ export function SearchShell({
         <h1 className="mt-2 font-heading text-4xl font-medium sm:text-5xl">
           Search
         </h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Search for clothing, jewellery, and accessories.
-        </p>
       </div>
 
       {/* Search input */}

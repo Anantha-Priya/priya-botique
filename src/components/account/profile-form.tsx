@@ -1,16 +1,23 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { Pencil, UserRound, X } from "lucide-react";
+import { Pencil, X } from "lucide-react";
+import type { CustomerAddress } from "@/components/account/address-manager";
 import { createClient } from "@/lib/supabase/client";
 import { profileSchema } from "@/lib/auth-validation";
 
 export function ProfileForm({
   fullName,
   phone,
+  email,
+  addresses,
+  addressStoragePending,
 }: {
   fullName: string;
   phone: string;
+  email: string;
+  addresses: CustomerAddress[];
+  addressStoragePending: boolean;
 }) {
   const [currentFullName, setCurrentFullName] = useState(fullName);
   const [currentPhone, setCurrentPhone] = useState(phone);
@@ -51,35 +58,17 @@ export function ProfileForm({
 
   return (
     <>
-      <div className="rounded-2xl border border-border bg-card p-6 shadow-(--shadow-card) sm:p-8">
-        <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-6">
-            <div className="flex size-16 shrink-0 items-center justify-center rounded-full bg-brand-beige/70 text-brand-burgundy sm:size-20">
-              <UserRound className="size-8 sm:size-9" aria-hidden="true" />
-            </div>
-
-            <div>
-              <h2 id="profile-heading" className="font-heading text-2xl font-medium text-foreground">
-                Personal Information
-              </h2>
-
-              <dl className="mt-3 grid gap-4 sm:grid-cols-2 sm:gap-8">
-                <div>
-                  <dt className="text-xs font-medium text-muted-foreground">Full Name</dt>
-                  <dd className="mt-1 text-sm font-semibold text-foreground sm:text-base">
-                    {currentFullName || "Not provided"}
-                  </dd>
-                </div>
-                <div className="sm:border-l sm:border-border sm:pl-8">
-                  <dt className="text-xs font-medium text-muted-foreground">Phone Number</dt>
-                  <dd className="mt-1 text-sm font-semibold text-foreground sm:text-base">
-                    {currentPhone || "Not provided"}
-                  </dd>
-                </div>
-              </dl>
-            </div>
-          </div>
-
+      <section
+        aria-labelledby="profile-heading"
+        className="rounded-2xl border border-brand-champagne/45 bg-card p-5 shadow-(--shadow-card) sm:p-7 lg:h-full"
+      >
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-brand-champagne/25 pb-4">
+          <h2
+            id="profile-heading"
+            className="font-heading text-2xl font-semibold text-foreground sm:text-3xl"
+          >
+            Personal Information
+          </h2>
           <button
             type="button"
             onClick={() => {
@@ -87,19 +76,93 @@ export function ProfileForm({
               setMessage("");
               setIsModalOpen(true);
             }}
-            className="inline-flex min-h-10 w-fit shrink-0 items-center justify-center gap-2 rounded-lg bg-brand-burgundy px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-burgundy/90"
+            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-brand-burgundy/35 px-3.5 text-sm font-semibold text-brand-burgundy transition-colors hover:bg-brand-beige/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-burgundy"
           >
-            <Pencil className="size-4" aria-hidden="true" />
-            Edit Profile
+            <Pencil className="size-3.5" aria-hidden="true" />
+            Edit
           </button>
-        </div>
+        </header>
+
+        <dl className="mt-5 grid gap-5 sm:mt-6 sm:gap-6">
+          <div>
+            <dt className="text-sm text-muted-foreground">Full Name</dt>
+            <dd className="mt-1.5 break-words text-base font-semibold text-foreground">
+              {currentFullName.trim() || "Not provided"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-sm text-muted-foreground">Email</dt>
+            <dd className="mt-1.5 break-all text-base font-semibold text-foreground">
+              {email || "Not provided"}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-sm text-muted-foreground">Mobile</dt>
+            <dd className="mt-1.5 break-words text-base font-semibold text-foreground">
+              {currentPhone || "Not provided"}
+            </dd>
+          </div>
+        </dl>
+
+        <section
+          aria-labelledby="profile-address-heading"
+          className="mt-6 border-t border-brand-champagne/25 pt-5"
+        >
+          <h3
+            id="profile-address-heading"
+            className="font-heading text-xl font-semibold text-foreground"
+          >
+            Address
+          </h3>
+          {addressStoragePending ? (
+            <p className="mt-3 text-sm text-muted-foreground">
+              Address storage is not enabled yet.
+            </p>
+          ) : addresses.length === 0 ? (
+            <p className="mt-3 text-sm text-muted-foreground">
+              No saved address found.
+            </p>
+          ) : (
+            <ul className="mt-3 space-y-3">
+              {addresses.map((savedAddress) => (
+                <li
+                  key={savedAddress.id}
+                  className="rounded-xl border border-brand-champagne/35 bg-background/60 p-4"
+                >
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <p className="text-sm font-semibold text-foreground">
+                      {savedAddress.full_name}
+                    </p>
+                    {savedAddress.is_default ? (
+                      <span className="rounded-full bg-brand-beige/65 px-2 py-0.5 text-[10px] font-semibold text-brand-burgundy">
+                        Default
+                      </span>
+                    ) : null}
+                  </div>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {savedAddress.phone}
+                  </p>
+                  <address className="mt-1 text-sm leading-6 text-muted-foreground not-italic">
+                    {savedAddress.line1}
+                    {savedAddress.line2 ? `, ${savedAddress.line2}` : ""}
+                    <br />
+                    {savedAddress.city}, {savedAddress.state}{" "}
+                    {savedAddress.postal_code}
+                    <br />
+                    {savedAddress.country}
+                  </address>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
         {message ? (
           <p role="status" className="mt-4 text-sm font-medium text-brand-burgundy">
             {message}
           </p>
         ) : null}
-      </div>
+      </section>
 
       {isModalOpen ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">

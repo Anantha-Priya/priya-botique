@@ -27,6 +27,7 @@ test("catalogue filters validate values and use the first repeated parameter", (
     maxPrice: undefined,
     priceRange: "",
     size: "",
+    sizes: [],
     color: "Maroon",
     attribute: "material",
     attributeValue: "Silk",
@@ -36,6 +37,19 @@ test("catalogue filters validate values and use the first repeated parameter", (
     page: 1,
     dynamic: {},
   });
+});
+
+test("clothing size selections support multiple variants and are preserved in links", () => {
+  const filters = parseCatalogueFilters({
+    sizes: ["S", "M", "M"],
+    clothingType: "lehenga",
+  });
+
+  assert.deepEqual(filters.sizes, ["S", "M"]);
+  assert.equal(
+    buildCatalogueHref("/category/clothing", filters, 1),
+    "/category/clothing?clothingType=lehenga&sizes=S&sizes=M",
+  );
 });
 
 test("category filters accept only enabled options and preserve selections in shared URLs", async () => {

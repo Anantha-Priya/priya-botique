@@ -9,7 +9,7 @@ import { MobileNavigation } from "@/components/layout/mobile-navigation";
 import { useIsClient } from "@/hooks/use-is-client";
 import { useAuthRequired } from "@/components/auth/auth-required-provider";
 
-export function HeaderUtilityActions() {
+export function HeaderUtilityActions({ isAdmin }: { isAdmin: boolean }) {
   const router = useRouter();
   const { isAuthenticated, requireAuthentication } = useAuthRequired();
   const isClient = useIsClient();
@@ -68,7 +68,7 @@ export function HeaderUtilityActions() {
         href="/cart"
         prefetch={false}
         onClick={(event) => void openPrivatePage(event, "/cart")}
-        aria-label={`Shopping bag (${cartCount} ${cartCount === 1 ? "item" : "items"})`}
+        aria-label={`Cart (${cartCount} ${cartCount === 1 ? "item" : "items"})`}
         className="relative inline-flex size-11 items-center justify-center rounded-full text-foreground transition-colors hover:bg-secondary hover:text-primary"
       >
         <ShoppingBag aria-hidden="true" className="size-5" />
@@ -83,7 +83,7 @@ export function HeaderUtilityActions() {
       </Link>
 
       {/* Mobile Drawer */}
-      <MobileNavigation />
+      <MobileNavigation isAdmin={isAdmin} />
     </div>
   );
 }

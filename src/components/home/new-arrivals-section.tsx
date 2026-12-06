@@ -25,7 +25,7 @@ export async function NewArrivalsSection() {
                   id="new-arrivals-title"
                   className="mt-3 text-3xl font-medium sm:text-4xl"
                 >
-                  Curated New Arrivals
+                  The Latest Edit
                 </h2>
               </div>
               <Link

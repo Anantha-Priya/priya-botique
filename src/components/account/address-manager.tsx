@@ -145,23 +145,35 @@ export function AddressManager({
   }
 
   return (
-    <div>
-      <section>
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2.5">
-              <MapPin className="size-6 shrink-0 text-brand-burgundy" aria-hidden="true" />
-              <h2 id="addresses-heading" className="font-heading text-2xl font-medium text-foreground sm:text-3xl">
-                Delivery Addresses
+    <div className="lg:h-full">
+      <section className="rounded-2xl border border-brand-champagne/45 bg-card p-5 shadow-(--shadow-card) sm:p-7 lg:h-full">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-brand-champagne/25 pb-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-beige/55 text-brand-burgundy">
+              <MapPin className="size-5" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <h2 id="addresses-heading" className="font-heading text-xl font-semibold text-foreground sm:text-2xl">
+                Saved Delivery Addresses
               </h2>
+              <p className="mt-1 text-xs text-muted-foreground sm:text-sm">
+                Manage your preferred delivery destinations.
+              </p>
             </div>
-            <p className="mt-1.5 text-sm text-muted-foreground">
-              Your saved delivery addresses will appear here.
-            </p>
           </div>
-          <span className="inline-flex items-center rounded-full bg-brand-beige px-3.5 py-1 text-xs font-semibold text-foreground">
-            {addresses.length} saved
-          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setEditing(null);
+              setError("");
+              setMessage("");
+              setIsModalOpen(true);
+            }}
+            className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-brand-burgundy px-4 text-xs font-semibold text-white transition-colors hover:bg-brand-burgundy/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-burgundy sm:text-sm"
+          >
+            <Plus className="size-4" aria-hidden="true" />
+            Add New Address
+          </button>
         </div>
 
         {message && !isModalOpen ? (
@@ -176,35 +188,56 @@ export function AddressManager({
         ) : null}
 
         {migrationPending ? (
-          <p className="mt-6 rounded-2xl border border-brand-champagne bg-brand-beige p-5 text-sm text-foreground">
+          <p className="mt-5 rounded-xl border border-brand-champagne bg-brand-beige/50 p-4 text-sm text-foreground">
             Address storage is prepared but pending migration approval.
           </p>
         ) : addresses.length === 0 ? (
-          <p className="mt-6 rounded-2xl border border-dashed border-border bg-card/60 p-8 text-center text-sm text-muted-foreground">
-            No saved addresses yet.
-          </p>
+          <div className="flex min-h-64 flex-col items-center justify-center px-4 py-8 text-center">
+            <span className="grid size-12 place-items-center rounded-full border border-brand-champagne/45 bg-brand-beige/45 text-brand-burgundy">
+              <MapPin className="size-6" aria-hidden="true" />
+            </span>
+            <h3 className="mt-4 font-heading text-lg font-semibold text-foreground">
+              No Addresses Saved
+            </h3>
+            <p className="mt-1 max-w-sm text-sm leading-6 text-muted-foreground">
+              Add a delivery address for a smoother checkout on your next order.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setEditing(null);
+                setError("");
+                setMessage("");
+                setIsModalOpen(true);
+              }}
+              className="mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-brand-burgundy px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-burgundy/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-burgundy"
+            >
+              <Plus className="size-4" aria-hidden="true" />
+              Add First Address
+            </button>
+          </div>
         ) : (
-          <ul className="mt-6 space-y-4">
+          <ul className="mt-5 space-y-3">
             {addresses.map((address) => (
               <li
                 key={address.id}
-                className="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-card p-5 shadow-(--shadow-card) sm:flex-row sm:items-center sm:p-6"
+                className="flex flex-col justify-between gap-3 rounded-xl border border-brand-champagne/40 bg-background/60 p-4 sm:flex-row sm:items-center sm:gap-5"
               >
-                <div className="flex items-start gap-4 sm:items-center sm:gap-5">
-                  <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-brand-beige/70 text-brand-burgundy sm:size-14">
-                    <Home className="size-5 sm:size-6" aria-hidden="true" />
+                <div className="flex min-w-0 items-start gap-3">
+                  <div className="mt-0.5 grid size-10 shrink-0 place-items-center rounded-xl bg-brand-beige/55 text-brand-burgundy">
+                    <Home className="size-5" aria-hidden="true" />
                   </div>
-                  <div className="min-w-0 sm:border-l sm:border-border sm:pl-5">
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <p className="text-base font-semibold text-foreground">{address.full_name}</p>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="text-sm font-semibold text-foreground">{address.full_name}</p>
                       {address.is_default ? (
-                        <span className="inline-flex items-center rounded-full bg-brand-beige px-2.5 py-0.5 text-xs font-medium text-foreground">
+                        <span className="inline-flex items-center rounded-full bg-brand-beige px-2 py-0.5 text-[10px] font-semibold text-brand-burgundy">
                           Default
                         </span>
                       ) : null}
                     </div>
-                    <p className="mt-1 text-sm text-muted-foreground">{address.phone}</p>
-                    <p className="mt-0.5 text-sm text-muted-foreground">
+                    <p className="mt-1 text-xs text-muted-foreground">{address.phone}</p>
+                    <p className="mt-1 text-xs leading-5 text-muted-foreground">
                       {address.line1}
                       {address.line2 ? `, ${address.line2}` : ""}, {address.city}, {address.state}{" "}
                       {address.postal_code}, {address.country}
@@ -212,7 +245,7 @@ export function AddressManager({
                   </div>
                 </div>
 
-                <div className="flex shrink-0 items-center gap-3 self-end sm:self-center">
+                <div className="flex shrink-0 items-center gap-2 self-end border-t border-border pt-2 sm:self-center sm:border-0 sm:pt-0">
                   <button
                     type="button"
                     onClick={() => {
@@ -221,17 +254,16 @@ export function AddressManager({
                       setMessage("");
                       setIsModalOpen(true);
                     }}
-                    className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground transition-colors hover:text-brand-burgundy"
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-foreground transition-colors hover:bg-brand-beige/45 hover:text-brand-burgundy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-burgundy"
                   >
                     <Pencil className="size-4" aria-hidden="true" />
                     Edit
                   </button>
-                  <span className="h-4 w-px bg-border" aria-hidden="true" />
                   <button
                     type="button"
                     disabled={pending}
                     onClick={() => removeAddress(address)}
-                    className="inline-flex items-center gap-1.5 text-sm font-medium text-foreground transition-colors hover:text-destructive disabled:opacity-50"
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-md px-2 text-xs font-medium text-foreground transition-colors hover:bg-destructive/5 hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-destructive disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <Trash2 className="size-4" aria-hidden="true" />
                     Delete
@@ -242,30 +274,15 @@ export function AddressManager({
           </ul>
         )}
 
-        <div className="mt-8 flex justify-center">
-          <button
-            type="button"
-            onClick={() => {
-              setEditing(null);
-              setError("");
-              setMessage("");
-              setIsModalOpen(true);
-            }}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-brand-burgundy px-7 py-3 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-burgundy/90"
-          >
-            <Plus className="size-4" aria-hidden="true" />
-            Add New Address
-          </button>
-        </div>
       </section>
 
       {isModalOpen ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-brand-charcoal/45 p-4">
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="address-modal-title"
-            className="w-full max-w-lg rounded-2xl border border-border bg-card p-6 shadow-(--shadow-floating)"
+            className="max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto rounded-2xl border border-brand-champagne/45 bg-card p-5 shadow-(--shadow-floating) sm:p-6"
           >
             <div className="flex items-center justify-between gap-4">
               <h3 id="address-modal-title" className="font-heading text-xl font-medium text-foreground">

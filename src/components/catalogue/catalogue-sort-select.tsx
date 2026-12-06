@@ -15,6 +15,9 @@ export function CatalogueSortSelect({ pathname, filters }: CatalogueSortSelectPr
       {filters.minPrice !== undefined ? <input type="hidden" name="minPrice" value={filters.minPrice} /> : null}
       {filters.maxPrice !== undefined ? <input type="hidden" name="maxPrice" value={filters.maxPrice} /> : null}
       {filters.size ? <input type="hidden" name="size" value={filters.size} /> : null}
+      {filters.sizes.map((size) => (
+        <input key={size} type="hidden" name="sizes" value={size} />
+      ))}
       {filters.color ? <input type="hidden" name="color" value={filters.color} /> : null}
       {filters.attribute && filters.attributeValue ? (
         <>

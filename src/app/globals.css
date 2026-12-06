@@ -156,6 +156,19 @@
   }
 }
 
+@layer utilities {
+  .bg-brand-burgundy,
+  :not(.dark) .bg-primary {
+    background-color: var(--brand-burgundy);
+    background-image: linear-gradient(135deg, #521829 0%, #6D263B 52%, #8C384F 100%);
+  }
+
+  .hover\:bg-brand-burgundy\/90:hover,
+  :not(.dark) .hover\:bg-primary\/90:hover {
+    background-image: linear-gradient(135deg, #461322 0%, #5E1F32 52%, #7C2F44 100%);
+  }
+}
+
 ::selection {
   background: var(--brand-beige);
   color: var(--brand-charcoal);

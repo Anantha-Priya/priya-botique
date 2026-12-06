@@ -10,7 +10,7 @@ export const utilityNavigation = [
   { label: "Search", href: "/search" },
   { label: "My account", href: "/account" },
   { label: "Wishlist", href: "/wishlist" },
-  { label: "Shopping bag", href: "/cart" },
+  { label: "Cart", href: "/cart" },
 ] satisfies NavigationItem[];
 
 export const categoryNavigation = [

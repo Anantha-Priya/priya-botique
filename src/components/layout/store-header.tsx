@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { HeaderUtilityActions } from "@/components/layout/header-utility-actions";
@@ -5,6 +6,7 @@ import { NavigationLink } from "@/components/layout/navigation-link";
 import { ProductsNavMenu } from "@/components/layout/products-nav-menu";
 import { primaryNavigation } from "@/data/navigation";
 import { brand } from "@/lib/brand";
+import { createRenderClient } from "@/lib/supabase/render-server";
 
 export function StoreHeader() {
   return (
@@ -39,8 +41,34 @@ export function StoreHeader() {
           ))}
         </nav>
 
-        <HeaderUtilityActions />
+        <Suspense fallback={<HeaderUtilityActions isAdmin={false} />}>
+          <AdminAwareHeaderUtilityActions />
+        </Suspense>
       </div>
     </header>
   );
+}
+
+async function AdminAwareHeaderUtilityActions() {
+  const supabase = await createRenderClient();
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  if (userError) {
+    console.error("Unable to verify the current user for storefront navigation.", userError);
+  }
+
+  let isAdmin = false;
+  if (userData.user) {
+    const { data: profile, error: profileError } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", userData.user.id)
+      .maybeSingle();
+
+    if (profileError) {
+      console.error("Unable to load the current user's role for storefront navigation.", profileError);
+    }
+    isAdmin = profile?.role === "admin";
+  }
+
+  return <HeaderUtilityActions isAdmin={isAdmin} />;
 }
