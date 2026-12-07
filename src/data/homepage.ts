@@ -10,14 +10,14 @@ export const homepageCategories = [
     label: "Jewellery",
     href: "/category/jewellery",
     description: "Temple-inspired chokers, jhumkas, and statement bridal pieces.",
-    image: "/images/jewellery-cover.webp",
-    imageAlt: "Traditional gold necklace and earrings arranged on a wooden surface with silk fabric.",
+    image: "/images/home-jewellery-cover.webp",
+    imageAlt: "Woman wearing an ornate gold temple necklace and matching earrings.",
   },
   {
     label: "Accessories",
     href: "/category/accessories",
     description: "Embroidered potlis, clutches, and finishing touches.",
-    image: "/images/accessories-cover.webp",
-    imageAlt: "Fashion accessories including handbags, watches, belts, shoes, and sunglasses arranged on a light surface.",
+    image: "/images/home-accessories-cover-v2.webp",
+    imageAlt: "Woman wearing a mustard saree and carrying an embroidered potli bag.",
   },
 ] as const;
