@@ -22,13 +22,23 @@ export function SearchShell({
   const [isLoading, setIsLoading] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const latestQueryRef = useRef(initialQuery);
+  const pendingQueryRef = useRef<string | null>(null);
 
-  // Sync when server pushes new results (URL changed)
   useEffect(() => {
+    if (pendingQueryRef.current !== null) {
+      if (pendingQueryRef.current === initialQuery) {
+        pendingQueryRef.current = null;
+        latestQueryRef.current = initialQuery;
+        setIsLoading(false);
+      }
+      return;
+    }
+
     if (latestQueryRef.current !== initialQuery) {
       latestQueryRef.current = initialQuery;
-      setIsLoading(false);
+      setInputValue(initialQuery);
     }
+    setIsLoading(false);
   }, [initialResults, initialQuery]);
 
   const handleChange = useCallback(
@@ -36,23 +46,31 @@ export function SearchShell({
       setInputValue(value);
       if (debounceRef.current) clearTimeout(debounceRef.current);
 
+      const trimmed = value.trim();
+      latestQueryRef.current = trimmed;
+      if (trimmed === initialQuery) {
+        pendingQueryRef.current = null;
+        setIsLoading(false);
+        return;
+      }
+
+      pendingQueryRef.current = trimmed;
+      setIsLoading(true);
       debounceRef.current = setTimeout(() => {
-        const trimmed = value.trim();
-        latestQueryRef.current = trimmed;
-        setIsLoading(true);
         const url = trimmed
           ? `/search?q=${encodeURIComponent(trimmed)}`
           : `/search`;
         router.push(url);
       }, 350);
     },
-    [router],
+    [initialQuery, router],
   );
 
   const handleClear = useCallback(() => {
     setInputValue("");
     if (debounceRef.current) clearTimeout(debounceRef.current);
     latestQueryRef.current = "";
+    pendingQueryRef.current = "";
     setIsLoading(false);
     router.push("/search");
   }, [router]);
@@ -64,15 +82,6 @@ export function SearchShell({
 
   return (
     <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-10 sm:px-6 lg:px-8">
-      {/* Page heading */}
-      <div className="mb-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-brand-burgundy">
-          PRIYA&apos;S BOUTIQUE
-        </p>
-        <h1 className="mt-2 font-heading text-4xl font-medium sm:text-5xl">
-          Search
-        </h1>
-      </div>
 
       {/* Search input */}
       <div className="relative mb-10">
@@ -80,7 +89,8 @@ export function SearchShell({
           <Search className="h-5 w-5" />
         </span>
         <input
-          type="search"
+          type="text"
+          role="searchbox"
           value={inputValue}
           onChange={(e) => handleChange(e.target.value)}
           placeholder="Search for clothing, jewellery, accessories..."

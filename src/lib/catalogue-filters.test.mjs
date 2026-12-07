@@ -23,6 +23,7 @@ test("catalogue filters validate values and use the first repeated parameter", (
   assert.deepEqual(filters, {
     category: "clothing",
     clothingType: "kurta",
+    arrivalCategory: "",
     minPrice: 12.5,
     maxPrice: undefined,
     priceRange: "",
@@ -49,6 +50,25 @@ test("clothing size selections support multiple variants and are preserved in li
   assert.equal(
     buildCatalogueHref("/category/clothing", filters, 1),
     "/category/clothing?clothingType=lehenga&sizes=S&sizes=M",
+  );
+});
+
+test("new-arrival categories are validated and preserved in filter links", () => {
+  const filters = parseCatalogueFilters({
+    arrivalCategory: "jewellery",
+    minPrice: "0",
+    maxPrice: "100000",
+    color: "Gold",
+  });
+
+  assert.equal(filters.arrivalCategory, "jewellery");
+  assert.equal(
+    buildCatalogueHref("/new-arrivals", filters, 1),
+    "/new-arrivals?arrivalCategory=jewellery&minPrice=0&maxPrice=100000&color=Gold",
+  );
+  assert.equal(
+    parseCatalogueFilters({ arrivalCategory: "invalid" }).arrivalCategory,
+    "",
   );
 });
 

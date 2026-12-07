@@ -6,7 +6,6 @@ import { useState, type ReactNode } from "react";
 import {
   ChevronLeft,
   ChevronRight,
-  SlidersHorizontal,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -53,12 +52,6 @@ const NAV_ITEMS = [
     label: "New Arrivals",
     icon: Pin,
     match: (pathname: string) => pathname === "/admin/new-arrivals",
-  },
-  {
-    href: "/admin/filters",
-    label: "Filter Management",
-    icon: SlidersHorizontal,
-    match: (pathname: string) => pathname === "/admin/filters",
   },
   {
     href: "/admin/contact-messages",

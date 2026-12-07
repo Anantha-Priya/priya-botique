@@ -1,6 +1,7 @@
 "use client";
 
 import { Heart } from "lucide-react";
+import { useState } from "react";
 import { useAuthRequired } from "@/components/auth/auth-required-provider";
 import { useWishlistStore } from "@/stores/wishlist-store";
 import { useIsClient } from "@/hooks/use-is-client";
@@ -24,6 +25,7 @@ export function WishlistButton({
   const isClient = useIsClient();
   const toggleItem = useWishlistStore((state) => state.toggleItem);
   const isInWishlist = useWishlistStore((state) => state.isInWishlist(item.productId));
+  const [heartBurstId, setHeartBurstId] = useState(0);
 
   const active = isClient && isInWishlist;
 
@@ -37,6 +39,7 @@ export function WishlistButton({
     event.preventDefault();
     event.stopPropagation();
     if (!(await requireAuthentication(`/products/${item.productSlug}`))) return;
+    if (!isInWishlist) setHeartBurstId((current) => current + 1);
     toggleItem(item);
   }
 
@@ -47,7 +50,7 @@ export function WishlistButton({
       aria-label={active ? `Remove ${item.productName} from favourites` : `Add ${item.productName} to favourites`}
       aria-pressed={active}
       className={cn(
-        "inline-flex items-center justify-center gap-2 rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+        "relative inline-flex items-center justify-center gap-2 rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
         showText
           ? "min-h-12 border border-border bg-white px-5 text-sm font-medium hover:bg-secondary"
           : "size-10 bg-white/90 text-foreground shadow-sm hover:bg-white hover:text-brand-burgundy",
@@ -65,6 +68,13 @@ export function WishlistButton({
       />
       {showText ? (
         <span>Favourites</span>
+      ) : null}
+      {heartBurstId > 0 ? (
+        <span key={heartBurstId} aria-hidden="true" className="wishlist-heart-burst">
+          {Array.from({ length: 10 }, (_, index) => (
+            <Heart key={index} className="wishlist-heart-particle" />
+          ))}
+        </span>
       ) : null}
     </button>
   );

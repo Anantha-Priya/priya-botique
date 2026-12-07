@@ -5,13 +5,38 @@ export interface BreadcrumbItem {
   href?: string;
 }
 
-export function Breadcrumbs({ items }: { items: BreadcrumbItem[] }) {
+export function Breadcrumbs({
+  items,
+  singleLineOnMobile = false,
+}: {
+  items: BreadcrumbItem[];
+  singleLineOnMobile?: boolean;
+}) {
   return (
     <nav aria-label="Breadcrumb" className="mb-8 text-sm">
-      <ol className="flex flex-wrap items-center gap-2 text-muted-foreground">
+      <ol
+        className={`flex items-center gap-2 text-muted-foreground ${
+          singleLineOnMobile
+            ? "min-w-0 flex-nowrap overflow-hidden sm:flex-wrap"
+            : "flex-wrap"
+        }`}
+      >
         {items.map((item, index) => (
-          <li key={`${item.label}-${index}`} className="flex items-center gap-2">
-            {index > 0 ? <span aria-hidden="true">/</span> : null}
+          <li
+            key={`${item.label}-${index}`}
+            className={`flex items-center gap-2 ${
+              singleLineOnMobile
+                ? index === items.length - 1
+                  ? "min-w-0 flex-1 overflow-hidden sm:flex-auto"
+                  : "shrink-0"
+                : ""
+            }`}
+          >
+            {index > 0 ? (
+              <span aria-hidden="true" className={singleLineOnMobile ? "shrink-0" : ""}>
+                /
+              </span>
+            ) : null}
             {item.href ? (
               <Link
                 href={item.href}
@@ -20,7 +45,14 @@ export function Breadcrumbs({ items }: { items: BreadcrumbItem[] }) {
                 {item.label}
               </Link>
             ) : (
-              <span aria-current="page" className="text-foreground">
+              <span
+                aria-current="page"
+                className={
+                  singleLineOnMobile
+                    ? "block truncate text-foreground sm:whitespace-normal sm:break-words"
+                    : "text-foreground"
+                }
+              >
                 {item.label}
               </span>
             )}

@@ -2,10 +2,17 @@ import type { CatalogueFilterConfiguration } from "@/lib/catalogue-filter-config
 
 export type CatalogueSort = "newest" | "price-asc" | "price-desc";
 export type ClothingType = "saree" | "lehenga" | "kurta";
+export type NewArrivalCategory =
+  | "saree"
+  | "kurta"
+  | "lehenga"
+  | "jewellery"
+  | "accessories";
 
 export interface CatalogueFilters {
   category: string;
   clothingType: ClothingType | "";
+  arrivalCategory: NewArrivalCategory | "";
   minPrice?: number;
   maxPrice?: number;
   priceRange: string;
@@ -41,6 +48,13 @@ const allowedClothingTypes = new Set<ClothingType>([
   "lehenga",
   "kurta",
 ]);
+const allowedNewArrivalCategories = new Set<NewArrivalCategory>([
+  "saree",
+  "kurta",
+  "lehenga",
+  "jewellery",
+  "accessories",
+]);
 
 function firstValue(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
@@ -74,6 +88,7 @@ export function parseCatalogueFilters(
   const sortValue = firstValue(params.sort);
   const pageValue = firstValue(params.page);
   const clothingTypeValue = firstValue(params.clothingType);
+  const arrivalCategoryValue = firstValue(params.arrivalCategory);
   const parsedPage = pageValue && /^\d+$/.test(pageValue)
     ? Number(pageValue)
     : 1;
@@ -116,6 +131,9 @@ export function parseCatalogueFilters(
     clothingType: allowedClothingTypes.has(clothingTypeValue as ClothingType)
       ? (clothingTypeValue as ClothingType)
       : "",
+    arrivalCategory: allowedNewArrivalCategories.has(arrivalCategoryValue as NewArrivalCategory)
+      ? (arrivalCategoryValue as NewArrivalCategory)
+      : "",
     minPrice: range ? range.min : parsePrice(firstValue(params.minPrice)),
     maxPrice: range ? range.max : parsePrice(firstValue(params.maxPrice)),
     priceRange,
@@ -149,6 +167,7 @@ export function buildCatalogueHref(
 
   if (filters.category) params.set("category", filters.category);
   if (filters.clothingType) params.set("clothingType", filters.clothingType);
+  if (filters.arrivalCategory) params.set("arrivalCategory", filters.arrivalCategory);
   if (filters.priceRange) params.set("priceRange", filters.priceRange);
   else {
     if (filters.minPrice !== undefined) params.set("minPrice", String(filters.minPrice));

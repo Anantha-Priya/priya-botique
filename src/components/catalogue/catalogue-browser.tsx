@@ -16,6 +16,7 @@ import { ProductCard } from "./product-card";
 import { CatalogueSortSelect } from "./catalogue-sort-select";
 import { AutoSubmitFilterForm } from "./auto-submit-filter-form";
 import { CataloguePriceRange } from "./catalogue-price-range";
+import { ResponsiveFilterDetails } from "./responsive-filter-details";
 import { getVisibleCatalogueFilters } from "@/lib/catalogue-filter-config";
 
 interface CatalogueBrowserProps {
@@ -134,17 +135,37 @@ export async function CatalogueBrowser({
   pinnedOnly,
   showCategoryFilter = true,
 }: CatalogueBrowserProps) {
-  const [configuration, categories, clothingFacets] = await Promise.all([
+  const [configuration, categories, catalogueFacets] = await Promise.all([
     categorySlug ? getActiveCatalogueFilterConfiguration(categorySlug) : Promise.resolve(null),
     showCategoryFilter ? getActiveCategories() : Promise.resolve([]),
-    categorySlug === "clothing"
+    categorySlug === "clothing" || categorySlug === "accessories"
       ? getActiveCatalogueFacetValues(categorySlug)
+      : pinnedOnly
+        ? getActiveCatalogueFacetValues(undefined, true)
       : Promise.resolve({ sizes: [], colors: [] }),
   ]);
-  const filters = parseCatalogueFilters(searchParams, configuration);
+  const storefrontConfiguration = configuration?.category_slug === "accessories"
+    ? {
+        ...configuration,
+        filters: configuration.filters.map((filter) =>
+          filter.source === "variant.color"
+            ? {
+                ...filter,
+                options: catalogueFacets.colors.map((color, order) => ({
+                  value: color,
+                  label: color,
+                  enabled: true,
+                  order,
+                })),
+              }
+            : filter,
+        ),
+      }
+    : configuration;
+  const filters = parseCatalogueFilters(searchParams, storefrontConfiguration);
   const { products, total, pageSize, redirectPage } = await getCatalogueProducts({
     filters,
-    configuration,
+    configuration: storefrontConfiguration,
     categorySlug,
     collectionSlug,
     pinnedOnly,
@@ -156,7 +177,7 @@ export async function CatalogueBrowser({
 
   const totalPages = Math.ceil(total / pageSize);
   const lastPage = Math.max(1, totalPages);
-  const visibleFilters = getVisibleCatalogueFilters(configuration);
+  const visibleFilters = getVisibleCatalogueFilters(storefrontConfiguration);
   const priceFilter = visibleFilters.find(
     (filter) => filter.source === "product.base_price",
   );
@@ -210,17 +231,47 @@ export async function CatalogueBrowser({
 
       <div className="grid gap-6 lg:grid-cols-[250px_minmax(0,1fr)] lg:items-start lg:gap-8">
         <aside className="relative lg:sticky lg:top-6">
-          <details className="group">
-            <summary className="flex cursor-pointer list-none items-center justify-between border-b border-border pb-3 pr-2 font-heading text-lg font-semibold uppercase text-foreground [&::-webkit-details-marker]:hidden">
-              Filters
+          <ResponsiveFilterDetails className="group">
+            <summary className="flex cursor-pointer list-none items-center justify-start gap-2 border-b border-border pb-3 pr-16 font-heading text-lg font-semibold uppercase text-foreground [&::-webkit-details-marker]:hidden lg:hidden">
+              <span>Filters</span>
               <ChevronDown
                 aria-hidden="true"
                 className="size-4 text-brand-burgundy transition-transform group-open:rotate-180"
               />
             </summary>
-            <AutoSubmitFilterForm action={pathname} className="mt-4">
+            <div className="hidden border-b border-border pb-3 pr-16 font-heading text-lg font-semibold uppercase text-foreground lg:block">
+              Filters
+            </div>
+            <AutoSubmitFilterForm action={pathname} className="mt-4 lg:block">
             <div className="grid gap-0 sm:grid-cols-2 lg:grid-cols-1">
-              {showCategoryFilter ? (
+              {pinnedOnly ? (
+                <fieldset className="border-b border-border py-5">
+                  <legend className="mb-4 flex w-full items-center justify-between text-sm font-semibold text-foreground">
+                    Category <span aria-hidden="true" className="text-muted-foreground">−</span>
+                  </legend>
+                  <div className="grid gap-3 pl-1 text-sm">
+                    {[
+                      { value: "", label: "All New Arrivals" },
+                      { value: "saree", label: "Saree" },
+                      { value: "kurta", label: "Kurta" },
+                      { value: "lehenga", label: "Lehenga" },
+                      { value: "jewellery", label: "Jewels" },
+                      { value: "accessories", label: "Accessories" },
+                    ].map((category) => (
+                      <label key={category.value || "all"} className="flex items-center gap-3">
+                        <input
+                          type="radio"
+                          name="arrivalCategory"
+                          value={category.value}
+                          defaultChecked={filters.arrivalCategory === category.value}
+                          className="size-3.5 accent-brand-burgundy"
+                        />
+                        {category.label}
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              ) : showCategoryFilter ? (
                 <fieldset className="border-b border-border py-5">
                   <legend className="mb-4 flex w-full items-center justify-between text-sm font-semibold text-foreground">
                     Categories <span aria-hidden="true" className="text-muted-foreground">−</span>
@@ -265,7 +316,7 @@ export async function CatalogueBrowser({
                   </div>
                 </fieldset>
               ) : null}
-              {clothingFilters ? (
+              {pinnedOnly || clothingFilters ? (
                 <fieldset className="border-b border-border py-5">
                   <legend className="mb-3 text-sm font-semibold text-foreground">
                     Price Range
@@ -285,9 +336,9 @@ export async function CatalogueBrowser({
                   <legend className="mb-4 text-sm font-semibold text-foreground">
                     Color
                   </legend>
-                  {clothingFacets.colors.length ? (
+                  {catalogueFacets.colors.length ? (
                     <div className="flex flex-wrap gap-3">
-                      {clothingFacets.colors.map((color) => (
+                      {catalogueFacets.colors.map((color) => (
                         <label
                           key={color}
                           className="group/color flex cursor-pointer flex-col items-center gap-1.5"
@@ -318,7 +369,7 @@ export async function CatalogueBrowser({
                     </div>
                   ) : (
                     <p className="text-xs text-muted-foreground">
-                      Colors will appear here as they are added to clothing variants.
+                      Colors will appear here as they are added to active product variants.
                     </p>
                   )}
                   {filters.color ? (
@@ -354,7 +405,7 @@ export async function CatalogueBrowser({
                     </span>
                   </summary>
                   <div className="mt-4 flex flex-wrap gap-2">
-                    {clothingFacets.sizes.map((size) => (
+                    {catalogueFacets.sizes.map((size) => (
                       <label key={size} className="cursor-pointer">
                         <input
                           type="checkbox"
@@ -368,7 +419,7 @@ export async function CatalogueBrowser({
                         </span>
                       </label>
                     ))}
-                    {!clothingFacets.sizes.length ? (
+                    {!catalogueFacets.sizes.length ? (
                       <p className="text-xs text-muted-foreground">
                         Sizes will appear here as they are added to clothing variants.
                       </p>
@@ -377,12 +428,14 @@ export async function CatalogueBrowser({
                 </details>
               ) : null}
               {visibleFilters
-                .filter((filter) =>
-                  !clothingFilters ||
-                  (filter.source !== "product.base_price" &&
-                    filter.source !== "variant.size" &&
-                    filter.source !== "variant.color" &&
-                    filter.source !== "product.attribute:product_type"),
+                .filter(
+                  (filter) =>
+                    !(pinnedOnly && filter.source === "variant.color") &&
+                    (!clothingFilters ||
+                      (filter.source !== "product.base_price" &&
+                        filter.source !== "variant.size" &&
+                        filter.source !== "variant.color" &&
+                        filter.source !== "product.attribute:product_type")),
                 )
                 .map((filter) => {
                 const selected = filters.dynamic[filter.id];
@@ -403,6 +456,37 @@ export async function CatalogueBrowser({
                       <select name={`filter.${filter.id}`} defaultValue={selected?.values[0] ?? ""} className="h-10 w-full rounded-md border border-border bg-white px-3 text-sm text-foreground"><option value="">All</option>{options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
                     ) : filter.type === "multi-select" ? (
                       <select name={`filter.${filter.id}`} multiple defaultValue={selected?.values ?? []} className="min-h-24 w-full rounded-md border border-border bg-white px-3 py-2 text-sm text-foreground">{options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
+                    ) : filter.source === "variant.color" ? (
+                      <div className="flex flex-wrap gap-3">
+                        {options.map((option) => (
+                          <label
+                            key={option.value}
+                            className="group/color flex cursor-pointer flex-col items-center gap-1.5"
+                            title={option.label}
+                          >
+                            <input
+                              type="checkbox"
+                              name={`filter.${filter.id}`}
+                              value={option.value}
+                              defaultChecked={selected?.values.includes(option.value)}
+                              aria-label={option.label}
+                              className="peer sr-only"
+                            />
+                            <span
+                              aria-hidden="true"
+                              className="grid size-8 place-items-center rounded-full border border-brand-charcoal/15 ring-brand-burgundy transition group-hover/color:ring-2 peer-checked:ring-2 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand-burgundy"
+                              style={{ backgroundColor: getColorSwatch(option.value) }}
+                            >
+                              {selected?.values.includes(option.value) ? (
+                                <span className="size-2 rounded-full bg-white shadow-sm" />
+                              ) : null}
+                            </span>
+                            <span className="max-w-14 truncate text-[10px] text-muted-foreground">
+                              {option.label}
+                            </span>
+                          </label>
+                        ))}
+                      </div>
                     ) : (
                       <div className="grid gap-3 pl-1 text-sm">{options.map((option) => <label key={option.value} className="flex items-center gap-3"><input type="checkbox" name={`filter.${filter.id}`} value={option.value} defaultChecked={selected?.values.includes(option.value)} className="size-4 accent-brand-burgundy" />{option.label}</label>)}</div>
                     )}
@@ -411,7 +495,7 @@ export async function CatalogueBrowser({
               })}
             </div>
             </AutoSubmitFilterForm>
-          </details>
+          </ResponsiveFilterDetails>
           <Link
             href={pathname}
             className="absolute right-0 top-0.5 text-sm font-medium text-brand-burgundy underline underline-offset-4"

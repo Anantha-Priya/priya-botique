@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronLeft, ChevronRight, Minus, Plus } from "lucide-react";
-import { useState } from "react";
+import { ChevronLeft, ChevronRight, Minus, Plus, Share2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { CloudinaryImage } from "@/components/cloudinary-image";
 import { formatINR } from "@/lib/format-currency";
 import { productShippingSummary } from "@/lib/policy-content";
@@ -89,7 +89,15 @@ export function ProductDetail({ product }: { product: ProductDetail }) {
     useState<Record<string, string>>(initialAttributes);
   const [quantity, setQuantity] = useState(1);
   const [message, setMessage] = useState("");
-  const [cartMessage, setCartMessage] = useState("");
+  const [cartAdded, setCartAdded] = useState(false);
+  const cartFeedbackTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(
+    () => () => {
+      if (cartFeedbackTimeout.current) clearTimeout(cartFeedbackTimeout.current);
+    },
+    [],
+  );
 
   const selectedVariant = findMatchingVariant(variants, {
     size: isClothing ? size : "",
@@ -149,8 +157,45 @@ export function ProductDetail({ product }: { product: ProductDetail }) {
     setSelectedImage(sortedImages[nextIndex]?.image_url ?? selectedImage);
   }
 
+  async function handleShare() {
+    setMessage("");
+    const url = window.location.href;
+    const shareData = {
+      title: product.name,
+      text: product.description || product.name,
+      url,
+    };
+
+    if (navigator.share) {
+      try {
+        await navigator.share(shareData);
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+        setMessage("Unable to share this product right now.");
+      }
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(url);
+      setMessage("Product link copied.");
+    } catch {
+      setMessage("Sharing is not available on this device.");
+    }
+  }
+
+  const wishlistItem = {
+    productId: product.id,
+    productSlug: product.slug,
+    productName: product.name,
+    categoryName: product.categories.name,
+    imageUrl: sortedImages[0]?.image_url ?? selectedImage ?? "",
+    imageAlt: sortedImages[0]?.alt_text ?? product.name,
+    basePrice: Number(product.base_price),
+    inStock: stock > 0,
+  };
+
   async function handleAddToCart() {
-    setCartMessage("");
     if (!(await requireAuthentication(pathname))) return;
 
     if (!selectedVariant) {
@@ -191,7 +236,12 @@ export function ProductDetail({ product }: { product: ProductDetail }) {
 
     if (feedback.success) {
       setMessage("");
-      setCartMessage("Added to cart.");
+      setCartAdded(true);
+      if (cartFeedbackTimeout.current) clearTimeout(cartFeedbackTimeout.current);
+      cartFeedbackTimeout.current = setTimeout(() => {
+        setCartAdded(false);
+        cartFeedbackTimeout.current = null;
+      }, 2500);
     } else {
       setMessage(feedback.message);
     }
@@ -200,46 +250,63 @@ export function ProductDetail({ product }: { product: ProductDetail }) {
   return (
     <div className="grid gap-10 lg:grid-cols-[minmax(0,1.08fr)_minmax(320px,.92fr)] lg:gap-14">
       <section aria-label="Product images">
-        <div className="relative aspect-[4/5] overflow-hidden rounded-xl bg-brand-beige">
-          {selectedImage ? (
-            <>
-              <CloudinaryImage
-                src={selectedImage}
-                alt={
-                  sortedImages.find((image) => image.image_url === selectedImage)
-                    ?.alt_text ?? product.name
-                }
-                fill
-                preload
-                sizes="(min-width: 1024px) 55vw, 100vw"
-                className="object-cover"
-              />
-              {sortedImages.length > 1 ? (
-                <>
-                  <button
-                    type="button"
-                    aria-label="Previous image"
-                    onClick={showPreviousImage}
-                    className="absolute left-3 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-white/80 text-foreground shadow-sm transition hover:bg-white"
-                  >
-                    <ChevronLeft aria-hidden="true" className="size-5" />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label="Next image"
-                    onClick={showNextImage}
-                    className="absolute right-3 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-white/80 text-foreground shadow-sm transition hover:bg-white"
-                  >
-                    <ChevronRight aria-hidden="true" className="size-5" />
-                  </button>
-                </>
-              ) : null}
-            </>
-          ) : (
-            <div className="flex size-full items-center justify-center text-sm text-muted-foreground">
-              Image coming soon
-            </div>
-          )}
+        <div className="relative aspect-[3/4] rounded-xl bg-brand-beige sm:aspect-[4/5]">
+          <div className="absolute inset-0 overflow-hidden rounded-xl">
+            {selectedImage ? (
+              <>
+                <CloudinaryImage
+                  src={selectedImage}
+                  alt={
+                    sortedImages.find((image) => image.image_url === selectedImage)
+                      ?.alt_text ?? product.name
+                  }
+                  fill
+                  preload
+                  sizes="(min-width: 1024px) 55vw, 100vw"
+                  className="object-cover"
+                />
+                {sortedImages.length > 1 ? (
+                  <>
+                    <button
+                      type="button"
+                      aria-label="Previous image"
+                      onClick={showPreviousImage}
+                      className="absolute left-3 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-white/80 text-foreground shadow-sm transition hover:bg-white"
+                    >
+                      <ChevronLeft aria-hidden="true" className="size-5" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="Next image"
+                      onClick={showNextImage}
+                      className="absolute right-3 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-white/80 text-foreground shadow-sm transition hover:bg-white"
+                    >
+                      <ChevronRight aria-hidden="true" className="size-5" />
+                    </button>
+                  </>
+                ) : null}
+              </>
+            ) : (
+              <div className="flex size-full items-center justify-center text-sm text-muted-foreground">
+                Image coming soon
+              </div>
+            )}
+          </div>
+          <div className="absolute right-3 top-3 z-20 flex flex-col gap-2 sm:hidden">
+            <WishlistButton
+              item={wishlistItem}
+              size="sm"
+              className="size-8 rounded-full border border-border bg-white/95 text-foreground shadow-md hover:bg-white hover:text-brand-burgundy"
+            />
+            <button
+              type="button"
+              onClick={handleShare}
+              aria-label="Share product"
+              className="grid size-8 place-items-center rounded-full border border-border bg-white/95 text-foreground shadow-md transition-colors hover:bg-white hover:text-brand-burgundy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              <Share2 aria-hidden="true" className="size-4" />
+            </button>
+          </div>
         </div>
         {sortedImages.length > 1 ? (
           <div className="mt-4 grid grid-cols-4 gap-3" aria-label="Choose a product image">
@@ -375,7 +442,6 @@ export function ProductDetail({ product }: { product: ProductDetail }) {
                             setSize(option);
                             setQuantity(1);
                             setMessage("");
-                            setCartMessage("");
                           }}
                           className={`min-h-11 min-w-12 rounded-lg border px-3.5 text-sm font-semibold transition-colors ${
                             isSelected
@@ -403,7 +469,6 @@ export function ProductDetail({ product }: { product: ProductDetail }) {
                   setColor(event.target.value);
                   setQuantity(1);
                   setMessage("");
-                  setCartMessage("");
                 }}
                 className="min-h-11 rounded-md border border-border bg-white px-3"
               >
@@ -428,7 +493,6 @@ export function ProductDetail({ product }: { product: ProductDetail }) {
                     [key]: event.target.value,
                   }));
                   setMessage("");
-                  setCartMessage("");
                 }}
                 className="min-h-11 rounded-md border border-border bg-white px-3"
               >
@@ -440,40 +504,59 @@ export function ProductDetail({ product }: { product: ProductDetail }) {
             </label>
           ))}
 
-          <div>
-            <p className="mb-2 text-sm font-medium">Quantity</p>
-            <div className="inline-flex items-center rounded-md border border-border bg-white">
-              <button
-                type="button"
-                aria-label="Decrease quantity"
-                onClick={() => {
-                  setQuantity((current) => Math.max(1, current - 1));
-                  setMessage("");
-                  setCartMessage("");
-                }}
-                className="grid size-11 place-items-center"
-              >
-                <Minus aria-hidden="true" className="size-4" />
-              </button>
-              <output aria-live="polite" className="min-w-12 text-center text-sm font-semibold">
-                {quantity}
-              </output>
-              <button
-                type="button"
-                aria-label="Increase quantity"
-                onClick={() => {
-                  setQuantity((current) =>
-                    Math.min(stock > 0 ? stock : 1, current + 1),
-                  );
-                  setMessage("");
-                  setCartMessage("");
-                }}
-                className="grid size-11 place-items-center"
-              >
-                <Plus aria-hidden="true" className="size-4" />
-              </button>
+          <div className="grid grid-cols-[auto_minmax(0,1fr)] items-end gap-x-3 gap-y-2 sm:grid-cols-1 sm:gap-y-0">
+            <div className="col-start-1 row-start-1">
+              <p className="mb-2 text-sm font-medium">Quantity</p>
+              <div className="inline-flex items-center rounded-md border border-border bg-white">
+                <button
+                  type="button"
+                  aria-label="Decrease quantity"
+                  onClick={() => {
+                    setQuantity((current) => Math.max(1, current - 1));
+                    setMessage("");
+                  }}
+                  className="grid size-11 place-items-center"
+                >
+                  <Minus aria-hidden="true" className="size-4" />
+                </button>
+                <output aria-live="polite" className="min-w-12 text-center text-sm font-semibold">
+                  {quantity}
+                </output>
+                <button
+                  type="button"
+                  aria-label="Increase quantity"
+                  onClick={() => {
+                    setQuantity((current) =>
+                      Math.min(stock > 0 ? stock : 1, current + 1),
+                    );
+                    setMessage("");
+                  }}
+                  className="grid size-11 place-items-center"
+                >
+                  <Plus aria-hidden="true" className="size-4" />
+                </button>
+              </div>
             </div>
-            <p className="mt-2 text-sm text-muted-foreground">
+            <div className="col-start-2 row-start-1 flex min-w-0 items-end gap-3 sm:col-start-1 sm:row-start-3 sm:mt-8 sm:items-start">
+              <div className="flex min-w-0 flex-1 flex-col gap-2">
+                <button
+                  type="button"
+                  onClick={handleAddToCart}
+                  disabled={stock <= 0}
+                  aria-live="polite"
+                  aria-atomic="true"
+                  className="min-h-12 w-full whitespace-nowrap rounded-md bg-brand-burgundy px-3 text-sm font-semibold text-white transition-colors hover:bg-brand-burgundy/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 sm:px-5"
+                >
+                  {stock <= 0 ? "Out of stock" : cartAdded ? "Added to Cart" : "Add to Cart"}
+                </button>
+              </div>
+              <WishlistButton
+                item={wishlistItem}
+                showText
+                className="hidden w-40 shrink-0 sm:inline-flex"
+              />
+            </div>
+            <p className="col-span-2 row-start-2 mt-2 text-sm text-muted-foreground sm:col-span-1 sm:row-start-2">
               {selectedVariant
                 ? stock > 0
                   ? isClothing && size && !isFreeSizeOnly
@@ -486,38 +569,6 @@ export function ProductDetail({ product }: { product: ProductDetail }) {
                   ? "Select an available size to check stock"
                   : "Select options to check availability"}
             </p>
-          </div>
-
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
-            <div className="flex min-w-0 flex-1 flex-col gap-2">
-              <button
-                type="button"
-                onClick={handleAddToCart}
-                disabled={stock <= 0}
-                className="min-h-12 w-full rounded-md bg-brand-burgundy px-5 text-sm font-semibold text-white hover:bg-brand-burgundy/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {stock <= 0 ? "Out of stock" : "Add to Cart"}
-              </button>
-              {cartMessage ? (
-                <p role="status" className="text-sm font-medium text-green-700">
-                  {cartMessage}
-                </p>
-              ) : null}
-            </div>
-            <WishlistButton
-              item={{
-                productId: product.id,
-                productSlug: product.slug,
-                productName: product.name,
-                categoryName: product.categories.name,
-                imageUrl: sortedImages[0]?.image_url ?? selectedImage ?? "",
-                imageAlt: sortedImages[0]?.alt_text ?? product.name,
-                basePrice: Number(product.base_price),
-                inStock: stock > 0,
-              }}
-              showText
-              className="w-full shrink-0 sm:w-40"
-            />
           </div>
           {message ? (
             <div className="flex items-center justify-between gap-3 rounded-md border border-border bg-brand-beige/50 p-3 text-sm">

@@ -24,16 +24,13 @@ async function SearchContent({ searchParams }: SearchPageProps) {
   const params = await searchParams;
   const query = (params.q ?? "").trim().slice(0, 200);
 
-  const [results, recentProducts] = await Promise.all([
-    searchProducts(query),
-    searchProducts(""),
-  ]);
+  const results = await searchProducts(query);
 
   return (
     <SearchShell
       initialResults={results}
       initialQuery={query}
-      recentProducts={recentProducts}
+      recentProducts={query ? [] : results}
     />
   );
 }

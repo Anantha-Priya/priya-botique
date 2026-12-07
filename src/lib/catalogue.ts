@@ -88,27 +88,35 @@ export interface CatalogueFacetValues {
 }
 
 export async function getActiveCatalogueFacetValues(
-  categorySlug: string,
+  categorySlug: string | undefined,
+  pinnedOnly = false,
 ): Promise<CatalogueFacetValues> {
   "use cache";
   cacheLife("minutes");
-  cacheTag(CATALOGUE_PRODUCTS_TAG, `catalogue:facets:${categorySlug.slice(0, 220)}`);
+  cacheTag(
+    CATALOGUE_PRODUCTS_TAG,
+    pinnedOnly ? NEW_ARRIVALS_TAG : `catalogue:facets:${categorySlug?.slice(0, 220) ?? "all"}`,
+  );
 
   const supabase = createPublicClient();
-  const { data, error } = await supabase
+  let query = supabase
     .from("products")
     .select("categories!inner(slug,is_active),product_variants!inner(size,color,is_active)")
-    .eq("categories.slug", categorySlug)
     .eq("categories.is_active", true)
     .eq("is_active", true)
     .eq("product_variants.is_active", true)
-    .limit(10000)
-    .overrideTypes<
-      { product_variants: { size: string | null; color: string | null; is_active: boolean }[] }[],
-      { merge: false }
-    >();
+    .limit(10000);
+  if (categorySlug) query = query.eq("categories.slug", categorySlug);
+  if (pinnedOnly) query = query.eq("is_pinned", true);
+  const { data, error } = await query.overrideTypes<
+    { product_variants: { size: string | null; color: string | null; is_active: boolean }[] }[],
+    { merge: false }
+  >();
 
   if (error) {
+    if (pinnedOnly && (error.code === "42703" || error.code === "PGRST204")) {
+      return { sizes: [], colors: [] };
+    }
     throwQueryError("catalogue filter values", error.message);
   }
 
@@ -234,6 +242,27 @@ function buildProductQuery(
   }
   if (filters.category) {
     query = query.eq("categories.slug", filters.category);
+  }
+  if (pinnedOnly && filters.arrivalCategory) {
+    if (filters.arrivalCategory === "jewellery") {
+      query = query.eq("categories.slug", "jewellery");
+    } else if (filters.arrivalCategory === "accessories") {
+      query = query.eq("categories.slug", "accessories");
+    } else {
+      query = query.eq("categories.slug", "clothing");
+      const typePatterns =
+        filters.arrivalCategory === "kurta"
+          ? ["kurta", "kurti"]
+          : [filters.arrivalCategory];
+      query = query.or(
+        typePatterns
+          .flatMap((type) => [
+            `name.ilike.%${type}%`,
+            `attributes->>product_type.ilike.%${type}%`,
+          ])
+          .join(","),
+      );
+    }
   }
   if (filters.clothingType) {
     const typePatterns =

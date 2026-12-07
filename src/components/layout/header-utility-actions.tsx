@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Heart, Search, ShoppingBag, UserRound } from "lucide-react";
+import { Heart, ShoppingBag, UserRound } from "lucide-react";
 import { useCartStore } from "@/stores/cart-store";
 import { useWishlistStore } from "@/stores/wishlist-store";
 import { MobileNavigation } from "@/components/layout/mobile-navigation";
+import { CatalogueSearch } from "@/components/catalogue/catalogue-search";
 import { useIsClient } from "@/hooks/use-is-client";
 import { useAuthRequired } from "@/components/auth/auth-required-provider";
 
@@ -26,14 +27,7 @@ export function HeaderUtilityActions({ isAdmin }: { isAdmin: boolean }) {
 
   return (
     <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
-      {/* Search */}
-      <Link
-        href="/search"
-        aria-label="Search catalogue"
-        className="inline-flex size-11 items-center justify-center rounded-full text-foreground transition-colors hover:bg-secondary hover:text-primary"
-      >
-        <Search aria-hidden="true" className="size-5" />
-      </Link>
+      <CatalogueSearch />
 
       {/* Account */}
       <Link
