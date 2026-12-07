@@ -7,7 +7,11 @@ import {
   CATALOGUE_PRODUCTS_TAG,
   NEW_ARRIVALS_TAG,
 } from "@/lib/catalogue-cache";
-import type { CatalogueFilters } from "@/lib/catalogue-filters";
+import {
+  getCatalogueColorFilterValues,
+  normalizeCatalogueColorLabel,
+  type CatalogueFilters,
+} from "@/lib/catalogue-filters";
 import type { CatalogueFilterConfiguration } from "@/lib/catalogue-filter-config";
 import { parseFilterConfiguration } from "@/lib/catalogue-filter-config";
 
@@ -125,7 +129,7 @@ export async function getActiveCatalogueFacetValues(
   for (const product of data ?? []) {
     for (const variant of product.product_variants) {
       if (variant.size?.trim()) sizes.add(variant.size.trim());
-      if (variant.color?.trim()) colors.add(variant.color.trim());
+      if (variant.color?.trim()) colors.add(normalizeCatalogueColorLabel(variant.color));
     }
   }
 
@@ -298,7 +302,9 @@ function buildProductQuery(
       .eq("product_variants.is_active", true);
   }
   if (filters.color) {
-    query = query.eq("product_variants.color", filters.color);
+    query = query
+      .in("product_variants.color", getCatalogueColorFilterValues(filters.color))
+      .eq("product_variants.is_active", true);
   }
   if (filters.attribute && filters.attributeValue) {
     query = query.eq(
@@ -323,7 +329,9 @@ function buildProductQuery(
       if (filter.source === "variant.size") {
         query = query.in("product_variants.size", values).eq("product_variants.is_active", true);
       } else if (filter.source === "variant.color") {
-        query = query.in("product_variants.color", values).eq("product_variants.is_active", true);
+        query = query
+          .in("product_variants.color", values.flatMap(getCatalogueColorFilterValues))
+          .eq("product_variants.is_active", true);
       } else if (filter.source === "product.fabric") {
         query = query.in("fabric", values);
       } else if (filter.source.startsWith("product.attribute:")) {

@@ -337,11 +337,11 @@ export async function CatalogueBrowser({
                     Color
                   </legend>
                   {catalogueFacets.colors.length ? (
-                    <div className="flex flex-wrap gap-3">
+                    <div className="grid grid-cols-4 gap-x-1 gap-y-3">
                       {catalogueFacets.colors.map((color) => (
                         <label
                           key={color}
-                          className="group/color flex cursor-pointer flex-col items-center gap-1.5"
+                          className="group/color flex min-w-0 cursor-pointer flex-col items-center gap-1.5"
                           title={color}
                         >
                           <input
@@ -361,7 +361,7 @@ export async function CatalogueBrowser({
                               <span className="size-2 rounded-full bg-white shadow-sm" />
                             ) : null}
                           </span>
-                          <span className="max-w-14 truncate text-[10px] text-muted-foreground">
+                          <span className="w-full max-w-14 truncate text-center text-[10px] text-muted-foreground">
                             {color}
                           </span>
                         </label>
@@ -457,11 +457,11 @@ export async function CatalogueBrowser({
                     ) : filter.type === "multi-select" ? (
                       <select name={`filter.${filter.id}`} multiple defaultValue={selected?.values ?? []} className="min-h-24 w-full rounded-md border border-border bg-white px-3 py-2 text-sm text-foreground">{options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
                     ) : filter.source === "variant.color" ? (
-                      <div className="flex flex-wrap gap-3">
+                      <div className="grid grid-cols-4 gap-x-1 gap-y-3">
                         {options.map((option) => (
                           <label
                             key={option.value}
-                            className="group/color flex cursor-pointer flex-col items-center gap-1.5"
+                            className="group/color flex min-w-0 cursor-pointer flex-col items-center gap-1.5"
                             title={option.label}
                           >
                             <input
@@ -481,7 +481,7 @@ export async function CatalogueBrowser({
                                 <span className="size-2 rounded-full bg-white shadow-sm" />
                               ) : null}
                             </span>
-                            <span className="max-w-14 truncate text-[10px] text-muted-foreground">
+                            <span className="w-full max-w-14 truncate text-center text-[10px] text-muted-foreground">
                               {option.label}
                             </span>
                           </label>

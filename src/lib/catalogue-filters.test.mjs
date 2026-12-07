@@ -2,8 +2,21 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   buildCatalogueHref,
+  getCatalogueColorFilterValues,
+  normalizeCatalogueColorLabel,
   parseCatalogueFilters,
 } from "./catalogue-filters.ts";
+
+test("Silver filter includes the legacy sliver spelling and shows the corrected label", () => {
+  assert.deepEqual(getCatalogueColorFilterValues("Silver"), [
+    "Silver",
+    "silver",
+    "Sliver",
+    "sliver",
+  ]);
+  assert.equal(normalizeCatalogueColorLabel("sliver"), "Silver");
+  assert.deepEqual(getCatalogueColorFilterValues("Gold"), ["Gold"]);
+});
 
 test("catalogue filters validate values and use the first repeated parameter", () => {
   const filters = parseCatalogueFilters({

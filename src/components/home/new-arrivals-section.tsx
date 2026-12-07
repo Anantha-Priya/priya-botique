@@ -5,7 +5,7 @@ import { getPinnedNewArrivals } from "@/lib/catalogue";
 import { ScrollReveal } from "./scroll-reveal";
 
 export async function NewArrivalsSection() {
-  const pinnedProducts = await getPinnedNewArrivals(12);
+  const pinnedProducts = await getPinnedNewArrivals(8);
 
   return (
     <section
@@ -39,9 +39,14 @@ export async function NewArrivalsSection() {
 
             <div className="grid grid-cols-2 gap-x-4 gap-y-9 sm:gap-x-6 md:grid-cols-3 lg:grid-cols-4">
               {pinnedProducts.map((product, index) => (
-                <ScrollReveal key={product.id} delay={0.05 * (index % 4)}>
-                  <ProductCard product={product} showWishlist={false} />
-                </ScrollReveal>
+                <div
+                  key={product.id}
+                  className={index >= 6 ? "hidden lg:block" : undefined}
+                >
+                  <ScrollReveal delay={0.05 * (index % 4)}>
+                    <ProductCard product={product} showWishlist={false} />
+                  </ScrollReveal>
+                </div>
               ))}
             </div>
           </div>

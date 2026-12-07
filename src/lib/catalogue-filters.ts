@@ -9,6 +9,18 @@ export type NewArrivalCategory =
   | "jewellery"
   | "accessories";
 
+export function normalizeCatalogueColorLabel(color: string): string {
+  const normalized = color.trim();
+  return normalized.toLowerCase() === "sliver" ? "Silver" : normalized;
+}
+
+export function getCatalogueColorFilterValues(color: string): string[] {
+  if (normalizeCatalogueColorLabel(color).toLowerCase() === "silver") {
+    return ["Silver", "silver", "Sliver", "sliver"];
+  }
+  return [color];
+}
+
 export interface CatalogueFilters {
   category: string;
   clothingType: ClothingType | "";

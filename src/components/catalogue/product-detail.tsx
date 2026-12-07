@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, Minus, Plus, Share2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { CloudinaryImage } from "@/components/cloudinary-image";
 import { formatINR } from "@/lib/format-currency";
+import { normalizeCatalogueColorLabel } from "@/lib/catalogue-filters";
 import { productShippingSummary } from "@/lib/policy-content";
 import { useCartStore } from "@/stores/cart-store";
 import { useAuthRequired } from "@/components/auth/auth-required-provider";
@@ -120,10 +121,11 @@ export function ProductDetail({ product }: { product: ProductDetail }) {
     (typeof selectedVariant?.attributes?.material === "string"
       ? selectedVariant.attributes.material
       : "");
-  const displayColor =
+  const displayColor = normalizeCatalogueColorLabel(
     selectedVariant?.color ||
-    color ||
-    (typeof product.attributes?.color === "string" ? product.attributes.color : "");
+      color ||
+      (typeof product.attributes?.color === "string" ? product.attributes.color : ""),
+  );
 
   function getStockForSize(targetSize: string): number {
     const matching = variants.filter(
@@ -271,17 +273,17 @@ export function ProductDetail({ product }: { product: ProductDetail }) {
                       type="button"
                       aria-label="Previous image"
                       onClick={showPreviousImage}
-                      className="absolute left-3 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-white/80 text-foreground shadow-sm transition hover:bg-white"
+                      className="absolute left-3 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full bg-white/55 text-brand-charcoal/80 shadow-sm backdrop-blur-sm transition-colors hover:bg-white/75"
                     >
-                      <ChevronLeft aria-hidden="true" className="size-5" />
+                      <ChevronLeft aria-hidden="true" className="size-4" />
                     </button>
                     <button
                       type="button"
                       aria-label="Next image"
                       onClick={showNextImage}
-                      className="absolute right-3 top-1/2 grid size-10 -translate-y-1/2 place-items-center rounded-full bg-white/80 text-foreground shadow-sm transition hover:bg-white"
+                      className="absolute right-3 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full bg-white/55 text-brand-charcoal/80 shadow-sm backdrop-blur-sm transition-colors hover:bg-white/75"
                     >
-                      <ChevronRight aria-hidden="true" className="size-5" />
+                      <ChevronRight aria-hidden="true" className="size-4" />
                     </button>
                   </>
                 ) : null}

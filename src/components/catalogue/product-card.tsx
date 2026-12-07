@@ -36,20 +36,20 @@ export function ProductCard({
 
   return (
     <article className="min-w-0">
-      <div className="group relative">
+      <div className="product-card-touch group relative -m-2 rounded-2xl p-2 transition-all duration-300 ease-out hover:z-20 hover:-translate-y-2.5 hover:scale-[1.025] hover:shadow-[0_18px_38px_-20px_rgba(109,38,59,0.22)]">
         <Link
           href={`/products/${product.slug}`}
           prefetch={false}
           className="block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
         >
-          <div className="relative aspect-[4/5] overflow-hidden rounded-xl bg-brand-beige">
+          <div className="relative aspect-[4/5] overflow-hidden rounded-xl bg-brand-beige ring-1 ring-transparent transition-all duration-300 group-hover:ring-brand-champagne">
             {image ? (
               <CloudinaryImage
                 src={image.image_url}
                 alt={image.alt_text}
                 fill
                 sizes="(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 50vw"
-                className="object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                className="product-card-touch-image object-cover transition-transform duration-500 ease-out group-hover:scale-[1.14]"
               />
             ) : (
               <div className="flex size-full flex-col items-center justify-center gap-3 text-brand-burgundy/70">
@@ -59,17 +59,28 @@ export function ProductCard({
                 </span>
               </div>
             )}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#3d0e1d]/55 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+            />
             {!inStock ? (
-              <span className="absolute bottom-3 left-3 rounded-full bg-white/95 px-3 py-1 text-xs font-medium text-foreground">
+              <span className="absolute bottom-3 left-3 z-10 rounded-full bg-white/95 px-3 py-1 text-xs font-medium text-foreground">
                 Out of stock
               </span>
-            ) : null}
+            ) : (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute right-3 bottom-3 z-10 translate-y-2 rounded-full border border-brand-champagne/60 bg-white/95 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-burgundy opacity-0 shadow-sm transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100"
+              >
+                View Details
+              </span>
+            )}
           </div>
           <div className="pt-4">
             <p className="text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">
               {product.categories.name}
             </p>
-            <h2 className="mt-1 text-base font-medium leading-6 group-hover:underline sm:text-lg">
+            <h2 className="mt-1 text-base font-medium leading-6 transition-colors duration-200 group-hover:text-brand-burgundy group-hover:underline sm:text-lg">
               {product.name}
             </h2>
             <div className="mt-2 flex flex-wrap items-baseline gap-2">
