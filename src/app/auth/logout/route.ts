@@ -7,6 +7,7 @@ export async function POST(request: NextRequest) {
   await supabase.auth.signOut();
   const response = NextResponse.redirect(
     new URL("/login?message=You+have+been+signed+out.", request.url),
+    303,
   );
   response.cookies.set(DELETE_PERMISSION_COOKIE, "", {
     httpOnly: true,

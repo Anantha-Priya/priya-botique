@@ -163,7 +163,7 @@ function PathAwareProductsNavMenu() {
                     <span className="min-w-0 flex-1">
                       <span
                         className={cn(
-                          "block font-heading text-base font-medium leading-tight transition-colors group-hover:text-brand-burgundy",
+                          "dazzle-text block font-heading text-base font-medium leading-tight transition-colors group-hover:text-brand-burgundy",
                           isItemActive
                             ? "text-brand-burgundy"
                             : "text-foreground",

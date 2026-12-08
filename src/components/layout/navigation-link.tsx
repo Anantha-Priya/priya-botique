@@ -8,7 +8,9 @@ import type { NavigationItem } from "@/types/store";
 
 interface NavigationLinkProps extends NavigationItem {
   className?: string;
+  dazzleText?: boolean;
   onClick?: MouseEventHandler<HTMLAnchorElement>;
+  tabIndex?: number;
 }
 
 interface NavigationAnchorProps extends NavigationLinkProps {
@@ -19,7 +21,9 @@ function NavigationAnchor({
   label,
   href,
   className,
+  dazzleText,
   onClick,
+  tabIndex,
   isActive = false,
 }: NavigationAnchorProps) {
   return (
@@ -27,13 +31,14 @@ function NavigationAnchor({
       href={href}
       prefetch={true}
       aria-current={isActive ? "page" : undefined}
+      tabIndex={tabIndex}
       className={cn(
         "rounded-sm transition-colors hover:text-primary aria-[current=page]:text-primary",
         className,
       )}
       onClick={onClick}
     >
-      {label}
+      {dazzleText ? <span className="dazzle-text">{label}</span> : label}
     </Link>
   );
 }

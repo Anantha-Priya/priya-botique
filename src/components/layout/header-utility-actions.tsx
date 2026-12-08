@@ -12,7 +12,7 @@ import { useAuthRequired } from "@/components/auth/auth-required-provider";
 
 export function HeaderUtilityActions({ isAdmin }: { isAdmin: boolean }) {
   const router = useRouter();
-  const { isAuthenticated, requireAuthentication } = useAuthRequired();
+  const { isAuthenticated, isAuthReady, requireAuthentication } = useAuthRequired();
   const isClient = useIsClient();
   const cartItemsCount = useCartStore((state) => state.getTotalItems());
   const wishlistItemsCount = useWishlistStore((state) => state.getTotalItems());
@@ -31,9 +31,13 @@ export function HeaderUtilityActions({ isAdmin }: { isAdmin: boolean }) {
 
       {/* Account */}
       <Link
-        href="/account"
-        aria-label="My account"
-        className="hidden size-11 items-center justify-center rounded-full text-foreground transition-colors hover:bg-secondary hover:text-primary sm:inline-flex"
+        href={isAuthReady && !isAuthenticated ? "/login" : "/account"}
+        aria-label={
+          isAuthReady && !isAuthenticated ? "Sign in or create account" : "My account"
+        }
+        className={`hidden size-11 items-center justify-center rounded-full text-foreground transition-colors hover:bg-secondary hover:text-primary ${
+          isAuthReady && !isAuthenticated ? "xl:inline-flex" : "sm:inline-flex"
+        }`}
       >
         <UserRound aria-hidden="true" className="size-5" />
       </Link>

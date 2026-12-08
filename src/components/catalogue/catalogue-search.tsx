@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { createPortal } from "react-dom";
 import { ArrowRight, Loader2, Search, X } from "lucide-react";
 import { CloudinaryImage } from "@/components/cloudinary-image";
 import { formatINR } from "@/lib/format-currency";
@@ -143,13 +144,13 @@ export function CatalogueSearch() {
         <Search aria-hidden="true" className="size-5" />
       </button>
 
-      {isOpen ? (
+      {isOpen ? createPortal(
         <div className="fixed inset-0 z-[100]">
           <button
             type="button"
             aria-label="Close search"
             onClick={closeSearch}
-            className="absolute inset-0 bg-black/55 backdrop-blur-[1px]"
+            className="absolute inset-0 bg-brand-charcoal/55 backdrop-blur-sm"
           />
           <section
             ref={dialogRef}
@@ -313,7 +314,8 @@ export function CatalogueSearch() {
               </div>
             ) : null}
           </section>
-        </div>
+        </div>,
+        document.body,
       ) : null}
     </>
   );

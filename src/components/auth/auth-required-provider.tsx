@@ -11,6 +11,7 @@ import { useWishlistStore } from "@/stores/wishlist-store";
 
 interface AuthRequiredContextValue {
   isAuthenticated: boolean;
+  isAuthReady: boolean;
   requireAuthentication: (returnTo: string) => Promise<boolean>;
 }
 
@@ -18,6 +19,7 @@ const AuthRequiredContext = createContext<AuthRequiredContextValue | null>(null)
 
 export function AuthRequiredProvider({ children }: { children: ReactNode }) {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isAuthReady, setIsAuthReady] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [returnTo, setReturnTo] = useState("/");
 
@@ -38,11 +40,13 @@ export function AuthRequiredProvider({ children }: { children: ReactNode }) {
       if (active && !authEventReceived) {
         const user = !result.error ? result.data.user : null;
         setIsAuthenticated(Boolean(user));
+        setIsAuthReady(true);
         setStoreOwner(user?.id ?? null);
       }
     }).catch(() => {
       if (active && !authEventReceived) {
         setIsAuthenticated(false);
+        setIsAuthReady(true);
         setStoreOwner(null);
       }
     });
@@ -55,15 +59,18 @@ export function AuthRequiredProvider({ children }: { children: ReactNode }) {
         authEventReceived = true;
         const user = session?.user ?? null;
         setIsAuthenticated(Boolean(user));
+        setIsAuthReady(true);
         setStoreOwner(user?.id ?? null);
       } else if (event === "SIGNED_OUT") {
         authEventReceived = true;
         setIsAuthenticated(false);
+        setIsAuthReady(true);
         setStoreOwner(null);
       } else if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED") {
         authEventReceived = true;
         const user = session?.user ?? null;
         setIsAuthenticated(Boolean(user));
+        setIsAuthReady(true);
         setStoreOwner(user?.id ?? null);
       }
     });
@@ -79,6 +86,7 @@ export function AuthRequiredProvider({ children }: { children: ReactNode }) {
       const { data, error } = await createClient().auth.getUser();
       if (!error && data.user) {
         setIsAuthenticated(true);
+        setIsAuthReady(true);
         return true;
       }
     } catch {
@@ -86,6 +94,7 @@ export function AuthRequiredProvider({ children }: { children: ReactNode }) {
     }
 
     setIsAuthenticated(false);
+    setIsAuthReady(true);
     setReturnTo(path.startsWith("/") && !path.startsWith("//") ? path : "/");
     setIsDialogOpen(true);
     return false;
@@ -94,7 +103,7 @@ export function AuthRequiredProvider({ children }: { children: ReactNode }) {
   const encodedReturnTo = encodeURIComponent(returnTo);
 
   return (
-    <AuthRequiredContext.Provider value={{ isAuthenticated, requireAuthentication }}>
+    <AuthRequiredContext.Provider value={{ isAuthenticated, isAuthReady, requireAuthentication }}>
       {children}
       <Dialog.Root open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <Dialog.Portal>

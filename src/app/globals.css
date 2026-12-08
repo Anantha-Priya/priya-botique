@@ -169,6 +169,34 @@
   }
 }
 
+.dazzle-text {
+  display: inline-block;
+}
+
+.group:hover .dazzle-text,
+.group:focus-visible .dazzle-text,
+.group:active .dazzle-text {
+  background-image: linear-gradient(
+    100deg,
+    var(--brand-burgundy) 35%,
+    var(--brand-champagne) 50%,
+    var(--brand-burgundy) 65%
+  );
+  background-size: 250% 100%;
+  background-clip: text;
+  color: transparent;
+  animation: dazzle-text-shimmer 1.2s ease-in-out infinite;
+}
+
+@keyframes dazzle-text-shimmer {
+  from {
+    background-position: 100% 50%;
+  }
+  to {
+    background-position: 0% 50%;
+  }
+}
+
 ::selection {
   background: var(--brand-beige);
   color: var(--brand-charcoal);
