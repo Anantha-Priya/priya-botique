@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { PasswordInput } from "@/components/ui/password-input";
 import { createClient } from "@/lib/supabase/client";
 import { getPostAuthPath } from "@/lib/auth-redirect";
@@ -23,6 +23,15 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
     searchParams.get("message") ?? "",
   );
   const [pending, setPending] = useState(false);
+
+  useEffect(() => {
+    if (mode !== "login" || message !== "You have been signed out.") {
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => setMessage(""), 10_000);
+    return () => window.clearTimeout(timeoutId);
+  }, [message, mode]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
