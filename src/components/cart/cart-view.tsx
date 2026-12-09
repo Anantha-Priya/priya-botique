@@ -3,11 +3,17 @@
 import Link from "next/link";
 import { ArrowRight, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { CloudinaryImage } from "@/components/cloudinary-image";
+import { ProductCard } from "@/components/catalogue/product-card";
 import { useCartStore } from "@/stores/cart-store";
 import { formatINR } from "@/lib/format-currency";
 import { useIsClient } from "@/hooks/use-is-client";
+import type { CatalogueProduct } from "@/lib/catalogue";
 
-export function CartView() {
+export function CartView({
+  recommendations,
+}: {
+  recommendations: CatalogueProduct[];
+}) {
   const isClient = useIsClient();
   const items = useCartStore((state) => state.items);
   const removeItem = useCartStore((state) => state.removeItem);
@@ -27,6 +33,10 @@ export function CartView() {
     0,
   );
   const totalCount = items.reduce((total, item) => total + item.quantity, 0);
+  const cartProductIds = new Set(items.map((item) => item.productId));
+  const relatedProducts = recommendations
+    .filter((product) => !cartProductIds.has(product.id))
+    .slice(0, 4);
 
   if (items.length === 0) {
     return (
@@ -196,14 +206,6 @@ export function CartView() {
           })}
         </ul>
 
-        <div className="mt-6 border-t border-border pt-4">
-          <Link
-            href="/category/clothing"
-            className="inline-flex items-center gap-2 text-sm font-medium text-brand-burgundy hover:underline"
-          >
-            <span>&larr; Continue shopping</span>
-          </Link>
-        </div>
       </section>
 
       {/* Summary Section */}
@@ -263,6 +265,37 @@ export function CartView() {
           </p>
         </div>
       </section>
+
+      {relatedProducts.length > 0 ? (
+        <section
+          aria-labelledby="cart-related-products-heading"
+          className="lg:col-span-2"
+        >
+          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-brand-burgundy">
+            You may also like
+          </p>
+          <h2
+            id="cart-related-products-heading"
+            className="mt-2 font-heading text-3xl font-medium"
+          >
+            Related products
+          </h2>
+          <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-9 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4">
+            {relatedProducts.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      <div className="border-t border-border pt-4 lg:col-span-2">
+        <Link
+          href="/category/clothing"
+          className="inline-flex items-center gap-2 text-sm font-medium text-brand-burgundy hover:underline"
+        >
+          <span>&larr; Continue shopping</span>
+        </Link>
+      </div>
     </div>
   );
 }

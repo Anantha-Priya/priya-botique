@@ -4,6 +4,7 @@ import {
   findMatchingVariant,
   getAttributeOptions,
   getEffectivePrice,
+  getFirstAvailableVariant,
   getVariantOptions,
 } from "./product-selection.ts";
 
@@ -60,4 +61,10 @@ test("matching variants respect size, colour, and attributes", () => {
 test("effective price adds only the numeric variant adjustment", () => {
   assert.equal(getEffectivePrice("18990.00", variants[0]), 19490);
   assert.equal(getEffectivePrice("1590.00", variants[1]), 1590);
+});
+
+test("first available variant skips inactive and out-of-stock variants", () => {
+  const inactiveVariant = { ...variants[0], id: "inactive", is_active: false };
+  assert.equal(getFirstAvailableVariant([inactiveVariant, variants[1], variants[0]])?.id, "one");
+  assert.equal(getFirstAvailableVariant([inactiveVariant, variants[1]]), null);
 });

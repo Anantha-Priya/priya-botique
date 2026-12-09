@@ -22,6 +22,5 @@ export const categoryNavigation = [
 export const policyNavigation = [
   { label: "Shipping & delivery", href: "/policies/shipping" },
   { label: "Returns & exchanges", href: "/policies/returns" },
-  { label: "Privacy policy", href: "/policies/privacy" },
   { label: "Terms of service", href: "/policies/terms" },
 ] satisfies NavigationItem[];

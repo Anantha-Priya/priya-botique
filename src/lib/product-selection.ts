@@ -9,6 +9,12 @@ export interface SelectionVariant {
   is_default: boolean;
 }
 
+export function getFirstAvailableVariant(
+  variants: SelectionVariant[],
+): SelectionVariant | null {
+  return variants.find((variant) => variant.is_active && variant.stock_quantity > 0) ?? null;
+}
+
 export function getVariantOptions(
   variants: SelectionVariant[],
   key: "size" | "color",

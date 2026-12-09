@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type TouchEvent } from "react";
 import {
   ArrowDown,
   ChevronLeft,
@@ -30,6 +30,7 @@ export function HomeHero() {
   const [activeSlide, setActiveSlide] = useState(0);
   const [isPaused] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => {
     const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -57,12 +58,58 @@ export function HomeHero() {
     setActiveSlide((index + heroSlides.length) % heroSlides.length);
   }
 
+  function handleTouchStart(event: TouchEvent<HTMLElement>) {
+    if (
+      event.touches.length !== 1 ||
+      (event.target instanceof Element && event.target.closest("a, button"))
+    ) {
+      touchStart.current = null;
+      return;
+    }
+
+    const touch = event.touches[0];
+    touchStart.current = { x: touch.clientX, y: touch.clientY };
+  }
+
+  function handleTouchEnd(event: TouchEvent<HTMLElement>) {
+    const start = touchStart.current;
+    touchStart.current = null;
+    const touch = event.changedTouches[0];
+    if (!start || !touch) return;
+
+    const deltaX = touch.clientX - start.x;
+    const deltaY = touch.clientY - start.y;
+    if (Math.abs(deltaX) < 48 || Math.abs(deltaX) <= Math.abs(deltaY)) return;
+
+    showSlide(activeSlide + (deltaX < 0 ? 1 : -1));
+  }
+
+  function handleDiscoverClick(event: React.MouseEvent<HTMLAnchorElement>) {
+    const categories = document.getElementById("categories");
+    if (!categories) return;
+
+    event.preventDefault();
+    if (window.location.hash !== "#categories") {
+      window.history.pushState(null, "", "#categories");
+    }
+
+    categories.scrollIntoView({
+      behavior: prefersReducedMotion ? "auto" : "smooth",
+      block: "start",
+    });
+  }
+
   return (
     <section
       aria-labelledby="home-hero-title"
       aria-roledescription="carousel"
-      className="relative isolate min-h-[calc(100svh-8rem)] overflow-hidden bg-[#241915] text-white"
+      className="relative isolate min-h-[calc(100svh-8rem)] touch-pan-y overflow-hidden bg-[#241915] text-white"
       role="region"
+      onTouchStart={handleTouchStart}
+      onTouchEnd={handleTouchEnd}
+      onTouchCancel={() => {
+        touchStart.current = null;
+      }}
     >
       <div aria-live="off" className="absolute inset-0">
         {heroSlides.map((slide, index) => (
@@ -118,6 +165,7 @@ export function HomeHero() {
            <div className="mt-8 flex flex-wrap items-center gap-5">
              <Link
                href="#categories"
+               onClick={handleDiscoverClick}
                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-burgundy px-6 text-sm font-semibold text-white transition-colors hover:bg-brand-burgundy/90"
              >
                Discover Your Style

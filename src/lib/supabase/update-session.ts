@@ -9,6 +9,8 @@ export async function updateSession(request: NextRequest) {
   const isProtectedShoppingRoute =
     pathname === "/cart" ||
     pathname.startsWith("/cart/") ||
+    pathname === "/checkout" ||
+    pathname.startsWith("/checkout/") ||
     pathname === "/wishlist" ||
     pathname.startsWith("/wishlist/");
   const isAdminRoute = pathname === "/admin" || pathname.startsWith("/admin/");

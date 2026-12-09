@@ -91,6 +91,7 @@ export function ProductDetail({ product }: { product: ProductDetail }) {
   const [quantity, setQuantity] = useState(1);
   const [message, setMessage] = useState("");
   const [cartAdded, setCartAdded] = useState(false);
+  const [cartBounce, setCartBounce] = useState(false);
   const cartFeedbackTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(
@@ -107,6 +108,16 @@ export function ProductDetail({ product }: { product: ProductDetail }) {
   });
   const effectivePrice = getEffectivePrice(product.base_price, selectedVariant);
   const stock = selectedVariant?.stock_quantity ?? 0;
+  const cartQuantity = useCartStore((state) =>
+    selectedVariant
+      ? state.items.find(
+          (item) =>
+            item.productId === product.id &&
+            item.variantId === selectedVariant.id,
+        )?.quantity ?? 0
+      : 0,
+  );
+  const availableStock = Math.max(0, stock - cartQuantity);
   const compareAt = product.compare_at_price
     ? Number(product.compare_at_price)
     : null;
@@ -208,9 +219,9 @@ export function ProductDetail({ product }: { product: ProductDetail }) {
       setMessage("This variant is currently out of stock.");
       return;
     }
-    if (quantity > selectedVariant.stock_quantity) {
+    if (quantity > availableStock) {
       setMessage(
-        `Only ${selectedVariant.stock_quantity} item${selectedVariant.stock_quantity === 1 ? "" : "s"} available.`,
+        `Only ${availableStock} item${availableStock === 1 ? "" : "s"} available.`,
       );
       return;
     }
@@ -238,7 +249,12 @@ export function ProductDetail({ product }: { product: ProductDetail }) {
 
     if (feedback.success) {
       setMessage("");
+      const remainingStock = availableStock - quantity;
+      setQuantity(Math.max(1, Math.min(quantity, remainingStock)));
       setCartAdded(true);
+      setCartBounce(false);
+      requestAnimationFrame(() => setCartBounce(true));
+      window.dispatchEvent(new Event("priya:cart-item-added"));
       if (cartFeedbackTimeout.current) clearTimeout(cartFeedbackTimeout.current);
       cartFeedbackTimeout.current = setTimeout(() => {
         setCartAdded(false);
@@ -294,7 +310,7 @@ export function ProductDetail({ product }: { product: ProductDetail }) {
               </div>
             )}
           </div>
-          <div className="absolute right-3 top-3 z-20 flex flex-col gap-2 sm:hidden">
+          <div className="absolute right-3 top-3 z-20 flex flex-col gap-2">
             <WishlistButton
               item={wishlistItem}
               size="sm"
@@ -405,12 +421,12 @@ export function ProductDetail({ product }: { product: ProductDetail }) {
           </Link>
         </aside>
 
-        <div className="mt-8 space-y-5">
+        <div className="mt-8 w-full max-w-md space-y-4">
           {isClothing && clothingSizeButtons.length > 0 ? (
             isFreeSizeOnly ? (
               /* Free Size product — no size selector needed */
               <div>
-                <p className="mb-2 text-sm font-medium text-foreground">Size</p>
+                <p className="mb-2 text-[13px] font-medium text-foreground">Size</p>
                 <span className="inline-flex items-center rounded-lg border border-brand-burgundy bg-brand-beige/40 px-4 py-2 text-sm font-semibold text-foreground">
                   Free Size
                 </span>
@@ -418,14 +434,14 @@ export function ProductDetail({ product }: { product: ProductDetail }) {
             ) : (
               <div>
                 <div className="mb-2.5 flex items-center justify-between">
-                  <p className="text-sm font-medium text-foreground">Select Size</p>
+                  <p className="text-[13px] font-medium text-foreground">Select Size</p>
                   {size ? (
                     <span className="text-xs text-muted-foreground">
                       Selected: <strong className="text-foreground">{size}</strong>
                     </span>
                   ) : null}
                 </div>
-                <div className="flex flex-wrap gap-2.5" role="group" aria-label="Available sizes">
+                <div className="flex flex-wrap gap-2" role="group" aria-label="Available sizes">
                   {clothingSizeButtons
                     .filter((option) => sizeOptions.includes(option))
                     .map((option) => {
@@ -445,7 +461,7 @@ export function ProductDetail({ product }: { product: ProductDetail }) {
                             setQuantity(1);
                             setMessage("");
                           }}
-                          className={`min-h-11 min-w-12 rounded-lg border px-3.5 text-sm font-semibold transition-colors ${
+                          className={`min-h-10 min-w-11 rounded-lg border px-3 text-[13px] font-semibold transition-colors ${
                             isSelected
                               ? "border-brand-burgundy bg-brand-burgundy text-white"
                               : isAvailable
@@ -463,7 +479,7 @@ export function ProductDetail({ product }: { product: ProductDetail }) {
           ) : null}
 
           {colorOptions.length > 1 ? (
-            <label className="grid gap-2 text-sm font-medium">
+            <label className="grid gap-2 text-[13px] font-medium">
               Colour
               <select
                 value={color}
@@ -472,7 +488,7 @@ export function ProductDetail({ product }: { product: ProductDetail }) {
                   setQuantity(1);
                   setMessage("");
                 }}
-                className="min-h-11 rounded-md border border-border bg-white px-3"
+                className="min-h-10 rounded-md border border-border bg-white px-3 text-[13px]"
               >
                 <option value="">Select colour</option>
                 {colorOptions.map((option) => (
@@ -485,7 +501,7 @@ export function ProductDetail({ product }: { product: ProductDetail }) {
           {Object.entries(attributeOptions)
             .filter(([key]) => key.toLowerCase() !== "material")
             .map(([key, options]) => (
-            <label key={key} className="grid gap-2 text-sm font-medium">
+            <label key={key} className="grid gap-2 text-[13px] font-medium">
               {attributeLabel(key)}
               <select
                 value={attributes[key] ?? ""}
@@ -496,7 +512,7 @@ export function ProductDetail({ product }: { product: ProductDetail }) {
                   }));
                   setMessage("");
                 }}
-                className="min-h-11 rounded-md border border-border bg-white px-3"
+                className="min-h-10 rounded-md border border-border bg-white px-3 text-[13px]"
               >
                 <option value="">Select {attributeLabel(key).toLowerCase()}</option>
                 {options.map((option) => (
@@ -506,10 +522,10 @@ export function ProductDetail({ product }: { product: ProductDetail }) {
             </label>
           ))}
 
-          <div className="grid grid-cols-[auto_minmax(0,1fr)] items-end gap-x-3 gap-y-2 sm:grid-cols-1 sm:gap-y-0">
-            <div className="col-start-1 row-start-1">
-              <p className="mb-2 text-sm font-medium">Quantity</p>
-              <div className="inline-flex items-center rounded-md border border-border bg-white">
+          <div className="grid grid-cols-2 items-end gap-x-4 gap-y-2">
+            <div className="min-w-0">
+              <p className="mb-2 text-[13px] font-medium">Quantity</p>
+              <div className="flex w-full items-center justify-between rounded-md border border-border bg-white">
                 <button
                   type="button"
                   aria-label="Decrease quantity"
@@ -517,11 +533,11 @@ export function ProductDetail({ product }: { product: ProductDetail }) {
                     setQuantity((current) => Math.max(1, current - 1));
                     setMessage("");
                   }}
-                  className="grid size-11 place-items-center"
+                  className="grid size-11 place-items-center disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <Minus aria-hidden="true" className="size-4" />
                 </button>
-                <output aria-live="polite" className="min-w-12 text-center text-sm font-semibold">
+                <output aria-live="polite" className="min-w-10 text-center text-[13px] font-semibold">
                   {quantity}
                 </output>
                 <button
@@ -529,44 +545,41 @@ export function ProductDetail({ product }: { product: ProductDetail }) {
                   aria-label="Increase quantity"
                   onClick={() => {
                     setQuantity((current) =>
-                      Math.min(stock > 0 ? stock : 1, current + 1),
+                      Math.min(availableStock > 0 ? availableStock : 1, current + 1),
                     );
                     setMessage("");
                   }}
+                  disabled={availableStock <= 0 || quantity >= availableStock}
                   className="grid size-11 place-items-center"
                 >
                   <Plus aria-hidden="true" className="size-4" />
                 </button>
               </div>
             </div>
-            <div className="col-start-2 row-start-1 flex min-w-0 items-end gap-3 sm:col-start-1 sm:row-start-3 sm:mt-8 sm:items-start">
-              <div className="flex min-w-0 flex-1 flex-col gap-2">
-                <button
-                  type="button"
-                  onClick={handleAddToCart}
-                  disabled={stock <= 0}
-                  aria-live="polite"
-                  aria-atomic="true"
-                  className="min-h-12 w-full whitespace-nowrap rounded-md bg-brand-burgundy px-3 text-sm font-semibold text-white transition-colors hover:bg-brand-burgundy/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-50 sm:px-5"
-                >
-                  {stock <= 0 ? "Out of stock" : cartAdded ? "Added to Cart" : "Add to Cart"}
-                </button>
-              </div>
-              <WishlistButton
-                item={wishlistItem}
-                showText
-                className="hidden w-40 shrink-0 sm:inline-flex"
-              />
-            </div>
-            <p className="col-span-2 row-start-2 mt-2 text-sm text-muted-foreground sm:col-span-1 sm:row-start-2">
+            <button
+              type="button"
+              onClick={handleAddToCart}
+              disabled={availableStock <= 0}
+              onAnimationEnd={() => setCartBounce(false)}
+              aria-live="polite"
+              aria-atomic="true"
+              className={`min-h-11 w-full whitespace-nowrap rounded-md bg-brand-burgundy px-3 text-[13px] font-semibold text-white transition-colors hover:bg-brand-burgundy/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:cursor-not-allowed disabled:bg-[#D1CCC8] disabled:text-[#6F6863] disabled:opacity-100 disabled:hover:bg-[#D1CCC8] sm:px-5 ${
+                cartBounce ? "cart-add-bounce" : ""
+              }`}
+            >
+              {availableStock <= 0
+                ? "Out of stock"
+                : cartAdded
+                  ? "Added to Cart"
+                  : "Add to Cart"}
+            </button>
+            <p className="col-start-1 row-start-2 mt-1 text-xs text-muted-foreground">
               {selectedVariant
-                ? stock > 0
+                ? availableStock > 0
                   ? isClothing && size && !isFreeSizeOnly
-                    ? `${stock} in stock for size ${size}`
-                    : `${stock} in stock`
-                  : isClothing && size && !isFreeSizeOnly
-                    ? `Out of stock for size ${size}`
-                    : "Currently out of stock"
+                    ? `${availableStock} in stock for size ${size}`
+                    : `${availableStock} in stock`
+                  : "Currently out of stock"
                 : isClothing && !isFreeSizeOnly
                   ? "Select an available size to check stock"
                   : "Select options to check availability"}

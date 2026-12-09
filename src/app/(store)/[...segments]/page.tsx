@@ -20,10 +20,6 @@ const placeholderPages: Record<string, PlaceholderPage> = {
     },
     "policies/shipping": shippingPolicy,
     "policies/returns": returnsPolicy,
-    "policies/privacy": {
-      title: "Privacy policy",
-      description: "The privacy policy will be published after it is finalized.",
-    },
     "policies/terms": {
       title: "Terms of service",
       description: "Terms will be published after they are finalized.",

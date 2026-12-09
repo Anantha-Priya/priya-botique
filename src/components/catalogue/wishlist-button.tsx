@@ -40,7 +40,9 @@ export function WishlistButton({
     event.stopPropagation();
     if (!(await requireAuthentication(`/products/${item.productSlug}`))) return;
     if (!isInWishlist) setHeartBurstId((current) => current + 1);
-    toggleItem(item);
+    if (toggleItem(item)) {
+      window.dispatchEvent(new Event("priya:wishlist-item-added"));
+    }
   }
 
   return (

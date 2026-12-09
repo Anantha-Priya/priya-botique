@@ -111,7 +111,7 @@ export function MobileNavigation({ isAdmin = false }: { isAdmin?: boolean }) {
         <SheetContent
           side="left"
           showCloseButton={false}
-          className="w-[min(85vw,24rem)] max-w-[calc(100vw-2rem)] gap-0 overflow-y-auto border-y border-r border-l-0 border-[#8A1538] bg-[linear-gradient(180deg,#FCFBF9_0%,#F7F2EB_100%)] shadow-[2px_0_18px_rgba(138,21,56,0.22)]"
+          className="w-[min(75vw,20rem)] max-w-[calc(100vw-2rem)] gap-0 overflow-y-auto border-y border-r border-l-0 border-[#8A1538] bg-[radial-gradient(ellipse_at_top_left,rgba(255,255,255,0.55),transparent_48%),linear-gradient(180deg,#F2E8CD_0%,#E6D6AD_52%,#F1E6C6_100%)] shadow-[2px_0_18px_rgba(138,21,56,0.22)]"
         >
           <SheetClose
             aria-label="Close navigation menu"
@@ -155,7 +155,7 @@ export function MobileNavigation({ isAdmin = false }: { isAdmin?: boolean }) {
 
           <nav
             aria-label="Mobile primary navigation"
-            className="px-7 pt-7 pb-5"
+            className="px-5 pt-6 pb-5"
           >
             <ul className="space-y-1">
               <li>
@@ -164,12 +164,12 @@ export function MobileNavigation({ isAdmin = false }: { isAdmin?: boolean }) {
                   aria-expanded={productsOpen}
                   aria-controls="mobile-products-submenu"
                   onClick={() => setProductsOpen((previous) => !previous)}
-                  className="flex min-h-14 w-full items-center justify-between rounded-sm px-1 text-left font-heading text-xl font-medium text-foreground transition-colors hover:text-[#8A1538] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A1538]"
+                  className="flex min-h-12 w-full items-center justify-between rounded-sm px-1 text-left font-heading text-lg font-medium text-foreground transition-colors hover:text-[#8A1538] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A1538]"
                 >
                   <span>Products</span>
                   <ChevronDown
                     aria-hidden="true"
-                    className={`size-5 transition-transform duration-[280ms] ease-in-out ${
+                    className={`size-4 transition-transform duration-[280ms] ease-in-out ${
                       productsOpen ? "rotate-180 text-[#8A1538]" : ""
                     }`}
                   />
@@ -196,7 +196,7 @@ export function MobileNavigation({ isAdmin = false }: { isAdmin?: boolean }) {
                             label={item.label}
                             dazzleText
                             tabIndex={productsOpen ? 0 : -1}
-                            className="group flex min-h-14 items-center font-heading text-lg text-[#4D423E] transition-colors hover:text-[#8A1538] focus-visible:text-[#8A1538] aria-[current=page]:text-[#8A1538]"
+                            className="group flex min-h-12 items-center font-heading text-base text-[#4D423E] transition-colors hover:text-[#8A1538] focus-visible:text-[#8A1538] aria-[current=page]:text-[#8A1538]"
                             onClick={closeMenu}
                           />
                         </li>
@@ -209,7 +209,7 @@ export function MobileNavigation({ isAdmin = false }: { isAdmin?: boolean }) {
                 <li key={item.href}>
                   <NavigationLink
                     {...item}
-                    className="flex min-h-14 items-center rounded-sm px-1 font-heading text-xl font-medium text-foreground transition-colors hover:text-[#8A1538] aria-[current=page]:text-[#8A1538]"
+                    className="flex min-h-12 items-center rounded-sm px-1 font-heading text-lg font-medium text-foreground transition-colors hover:text-[#8A1538] aria-[current=page]:text-[#8A1538]"
                     onClick={closeMenu}
                   />
                 </li>
@@ -217,7 +217,7 @@ export function MobileNavigation({ isAdmin = false }: { isAdmin?: boolean }) {
             </ul>
           </nav>
 
-          <div className="mx-7 border-t border-[#8A1538]/20 pt-5">
+          <div className="mx-5 border-t border-[#8A1538]/20 pt-5">
             <nav aria-label="Account and shopping">
               <ul className="space-y-1">
                 {utilityNavigation.map((item) => {
@@ -237,7 +237,7 @@ export function MobileNavigation({ isAdmin = false }: { isAdmin?: boolean }) {
                             ? false
                             : undefined
                         }
-                        className="flex min-h-12 items-center justify-between rounded-sm px-1 text-lg text-[#4D423E] transition-colors hover:text-[#8A1538]"
+                        className="flex min-h-11 items-center justify-between rounded-sm px-1 text-base text-[#4D423E] transition-colors hover:text-[#8A1538]"
                         onClick={(event) => {
                           if (
                             item.href === "/cart" ||
@@ -260,7 +260,7 @@ export function MobileNavigation({ isAdmin = false }: { isAdmin?: boolean }) {
                           <span>{item.label}</span>
                         </span>
                         {badge > 0 ? (
-                          <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[#8A1538] px-1 text-[10px] font-medium leading-none text-[#FAF7F2]">
+                          <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-brand-burgundy px-1 text-[10px] font-medium leading-none text-[#FAF7F2]">
                             {badge > 99 ? "99+" : badge}
                           </span>
                         ) : null}
@@ -272,7 +272,7 @@ export function MobileNavigation({ isAdmin = false }: { isAdmin?: boolean }) {
                   <li>
                     <Link
                       href="/admin/dashboard"
-                      className="flex min-h-12 items-center rounded-sm px-1 text-lg text-[#4D423E] transition-colors hover:text-[#8A1538]"
+                      className="flex min-h-11 items-center rounded-sm px-1 text-base text-[#4D423E] transition-colors hover:text-[#8A1538]"
                       onClick={closeMenu}
                     >
                       Admin Dashboard
