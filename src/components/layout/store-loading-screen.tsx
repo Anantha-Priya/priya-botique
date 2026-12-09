@@ -51,7 +51,7 @@ export function StoreLoadingScreen() {
         width={760}
         height={450}
         priority
-        className="h-auto w-[min(42vw,390px)] max-h-[45vh] object-contain"
+        className="h-auto w-[min(58vw,415px)] max-h-[65vh] object-contain"
       />
     </div>
   );

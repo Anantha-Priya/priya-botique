@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Menu } from "@base-ui/react/menu";
 import { EllipsisVertical, Eye, Heart, ShoppingBag, Trash2 } from "lucide-react";
@@ -92,9 +92,49 @@ function WishlistProductCard({
   const router = useRouter();
   const addItem = useCartStore((state) => state.addItem);
   const [isAdding, setIsAdding] = useState(false);
+  const [stockStatus, setStockStatus] = useState<
+    "checking" | "in-stock" | "out-of-stock" | "unavailable" | "error"
+  >("checking");
   const [message, setMessage] = useState("");
+  const isInStock = stockStatus === "in-stock";
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function checkStock() {
+      try {
+        const response = await fetch(
+          `/api/catalogue/products/${encodeURIComponent(item.productSlug)}`,
+          { signal: controller.signal },
+        );
+        if (response.status === 404) {
+          setStockStatus("unavailable");
+          return;
+        }
+        if (!response.ok) {
+          throw new Error(`Product request failed with status ${response.status}.`);
+        }
+
+        const product = (await response.json()) as ProductDetail;
+        setStockStatus(
+          getFirstAvailableVariant(product.product_variants)
+            ? "in-stock"
+            : "out-of-stock",
+        );
+      } catch (error) {
+        if (error instanceof Error && error.name === "AbortError") return;
+        console.error("Unable to check wishlist product stock.", error);
+        setStockStatus("error");
+        setMessage("Unable to check stock. Please refresh and try again.");
+      }
+    }
+
+    void checkStock();
+    return () => controller.abort();
+  }, [item.productSlug]);
 
   async function handleAddToCart() {
+    if (stockStatus !== "in-stock") return;
     if (!(await requireAuthentication("/wishlist"))) return;
 
     setIsAdding(true);
@@ -105,6 +145,7 @@ function WishlistProductCard({
         `/api/catalogue/products/${encodeURIComponent(item.productSlug)}`,
       );
       if (response.status === 404) {
+        setStockStatus("unavailable");
         setMessage("This product is no longer available.");
         return;
       }
@@ -115,7 +156,7 @@ function WishlistProductCard({
       const product = (await response.json()) as ProductDetail;
       const variant = getFirstAvailableVariant(product.product_variants);
       if (!variant) {
-        setMessage("This product is currently out of stock.");
+        setStockStatus("out-of-stock");
         return;
       }
 
@@ -169,9 +210,13 @@ function WishlistProductCard({
             )}
           </Link>
 
-          {!item.inStock ? (
+          {stockStatus === "out-of-stock" ? (
             <span className="absolute bottom-3 left-3 rounded-full bg-white/95 px-3 py-1 text-xs font-medium text-foreground">
               Out of stock
+            </span>
+          ) : stockStatus === "unavailable" ? (
+            <span className="absolute bottom-3 left-3 rounded-full bg-white/95 px-3 py-1 text-xs font-medium text-foreground">
+              Unavailable
             </span>
           ) : null}
         </div>
@@ -199,11 +244,27 @@ function WishlistProductCard({
           <button
             type="button"
             onClick={handleAddToCart}
-            disabled={isAdding}
-            className="inline-flex min-h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md bg-brand-burgundy px-2 text-xs font-semibold text-white transition-colors hover:bg-brand-burgundy/90 disabled:cursor-wait disabled:opacity-70 sm:px-3"
+            disabled={!isInStock || isAdding}
+            className={`inline-flex min-h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md px-2 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-70 sm:px-3 ${
+              isInStock
+                ? "bg-brand-burgundy text-white hover:bg-brand-burgundy/90"
+                : "bg-secondary text-muted-foreground"
+            }`}
           >
-            <ShoppingBag aria-hidden="true" className="size-3.5 shrink-0" />
-            {isAdding ? "Adding..." : "Add to cart"}
+            {isInStock ? (
+              <ShoppingBag aria-hidden="true" className="size-3.5 shrink-0" />
+            ) : null}
+            {isAdding
+              ? "Adding..."
+              : stockStatus === "checking"
+                ? "Checking..."
+                : stockStatus === "in-stock"
+                  ? "Add to cart"
+                  : stockStatus === "unavailable"
+                    ? "Unavailable"
+                    : stockStatus === "error"
+                      ? "Stock unavailable"
+                      : "Out of stock"}
           </button>
 
           <Menu.Root>
