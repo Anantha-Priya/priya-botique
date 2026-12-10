@@ -8,11 +8,8 @@ import { usePathname } from "next/navigation";
 import {
   categoryNavigation,
   policyNavigation,
-  primaryNavigation,
 } from "@/data/navigation";
 import { brand } from "@/lib/brand";
-
-const quickNavigation = primaryNavigation.filter((item) => item.href !== "/contact");
 
 function StoreFooterContent({ isHomePage }: { isHomePage: boolean }) {
   const footerColors = isHomePage
@@ -149,7 +146,7 @@ function StoreFooterContent({ isHomePage }: { isHomePage: boolean }) {
         </div>
       </div>
 
-      <div className="mx-auto hidden max-w-7xl grid-cols-4 gap-x-12 px-8 pt-12 pb-10 lg:grid xl:gap-x-16">
+      <div className="mx-auto hidden max-w-7xl grid-cols-[1.2fr_1fr_1fr_1fr] items-start gap-x-10 px-8 pt-12 pb-10 lg:grid xl:gap-x-16">
         <div>
           <Link
             href="/"
@@ -218,7 +215,7 @@ function StoreFooterContent({ isHomePage }: { isHomePage: boolean }) {
             Quick links
           </h2>
           <ul className="mt-5 space-y-3 text-sm">
-            {[...quickNavigation, ...categoryNavigation].map((item) => (
+            {categoryNavigation.map((item) => (
               <li key={item.href}>
                 <Link
                   href={item.href}

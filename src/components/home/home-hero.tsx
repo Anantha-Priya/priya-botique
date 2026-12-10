@@ -8,19 +8,20 @@ import {
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
+import { FallingContent, FallingLetters } from "./falling-letters";
 
 const heroSlides = [
   {
-    src: "/images/homepage-jewellery.webp",
-    alt: "Bride wearing gold temple jewellery with a gold silk saree.",
+    src: "/images/hero5.webp",
+    alt: "Woman wearing an ivory embroidered lehenga in a sandstone palace archway.",
   },
   {
-    src: "/images/homepage-slide-kurta.jpg",
-    alt: "Woman wearing a bright yellow and green traditional kurta outfit.",
+    src: "/images/hero7.webp",
+    alt: "Woman wearing a navy embroidered lehenga beside a tropical lakeside.",
   },
   {
-    src: "/images/homepage-slide-saree.jpg",
-    alt: "Woman wearing a green and gold South Indian silk saree outdoors.",
+    src: "/images/hero6.webp",
+    alt: "Woman wearing a green saree sitting in a grassy field.",
   },
 ] as const;
 
@@ -138,7 +139,7 @@ export function HomeHero() {
               preload={index === 0}
               loading={index === 0 ? undefined : "lazy"}
               sizes="100vw"
-              className="object-cover md:object-contain md:object-right"
+              className="object-cover"
             />
           </div>
         ))}
@@ -148,27 +149,28 @@ export function HomeHero() {
 
       <div className="relative z-10 mx-auto flex min-h-[calc(100svh-8rem)] max-w-7xl items-center px-5 pt-14 pb-24 sm:px-8 lg:px-14">
         <div className="max-w-2xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[#f4d8a4]">
+          <FallingContent as="p" className="text-xs font-semibold uppercase tracking-[0.24em] text-[#f4d8a4]">
              PRIYA&rsquo;S BOUTIQUE · CHENNAI
-          </p>
+          </FallingContent>
           <h1
             id="home-hero-title"
+            aria-label="Crafted to be remembered."
             className="mt-6 max-w-xl text-5xl leading-[1.08] font-medium tracking-tight text-white sm:text-6xl lg:text-7xl"
           >
-            Crafted to be remembered.
+            <FallingLetters text="Crafted to be remembered." />
           </h1>
-          <p className="mt-6 max-w-lg text-base leading-7 text-white/85 sm:text-lg sm:leading-8">
+          <FallingContent as="p" className="mt-6 max-w-lg text-base leading-7 text-white/85 sm:text-lg sm:leading-8">
             Timeless Kanjivarams, temple-inspired jewellery, and handcrafted
             accessories curated for moments that stay with you.
 
-          </p>
+          </FallingContent>
            <div className="mt-8 flex flex-wrap items-center gap-5">
              <Link
                href="#categories"
                onClick={handleDiscoverClick}
                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-burgundy px-6 text-sm font-semibold text-white transition-colors hover:bg-brand-burgundy/90"
              >
-               Discover Your Style
+               <FallingContent as="span">Discover Your Style</FallingContent>
                <ArrowDown aria-hidden="true" className="size-4" />
              </Link>
            </div>

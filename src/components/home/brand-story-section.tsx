@@ -1,5 +1,5 @@
 import { Sparkles } from "lucide-react";
-import { ScrollReveal } from "./scroll-reveal";
+import { FallingContent, FallingLetters } from "./falling-letters";
 
 
 
@@ -9,27 +9,28 @@ export function BrandStorySection() {
       aria-labelledby="brand-story-title"
       className="border-y border-border bg-brand-beige/40 px-5 py-14 sm:px-8 sm:py-16 lg:px-10 lg:py-20"
     >
-      <ScrollReveal className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 md:grid-cols-[1fr_1fr] md:gap-12 lg:gap-20">
+      <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-8 md:grid-cols-[1fr_1fr] md:gap-12 lg:gap-20">
 
         {/* Left Content */}
         <div className="flex flex-col justify-center">
-          <p className="text-xs font-semibold uppercase tracking-[0.22em] text-brand-burgundy">
+          <FallingContent as="p" className="text-xs font-semibold uppercase tracking-[0.22em] text-brand-burgundy">
             THE PRIYA PROMISE
-          </p>
+          </FallingContent>
 
           <h2
             id="brand-story-title"
+            aria-label="Made for moments that feel unmistakably yours."
             className="mt-3 max-w-xl text-3xl leading-tight font-medium sm:text-4xl lg:text-5xl"
           >
-            Made for moments that feel unmistakably yours.
+            <FallingLetters text="Made for moments that feel unmistakably yours." />
           </h2>
 
-          <p className="mt-5 max-w-xl text-sm leading-7 text-muted-foreground sm:text-base">
+          <FallingContent as="p" className="mt-5 max-w-xl text-sm leading-7 text-muted-foreground sm:text-base">
             Born from a love of fine weaves and quiet details, PRIYA&rsquo;S BOUTIQUE
             brings together heritage-inspired attire, classic jewellery, and
             artisanal accents—each chosen to help you step out feeling poised,
             radiant, and effortlessly yourself.
-          </p>
+          </FallingContent>
         </div>
 
 
@@ -52,9 +53,9 @@ export function BrandStorySection() {
   <div className="relative z-10 flex w-full flex-col items-center justify-center">
 
     <div className="flex items-center justify-center gap-2 sm:gap-3">
-      <p className="whitespace-nowrap font-heading text-2xl tracking-[0.07em] sm:text-4xl md:text-4xl lg:text-5xl">
+      <FallingContent as="p" className="whitespace-nowrap font-heading text-2xl tracking-[0.07em] sm:text-4xl md:text-4xl lg:text-5xl">
         PRIYA&apos;S BOUTIQUE
-      </p>
+      </FallingContent>
 
       <Sparkles
         aria-hidden="true"
@@ -62,16 +63,16 @@ export function BrandStorySection() {
       />
     </div>
 
-    <p className="mt-4 max-w-full text-[0.55rem] font-medium uppercase leading-relaxed tracking-[0.12em] text-brand-champagne sm:text-[0.65rem] sm:tracking-[0.2em]">
+    <FallingContent as="p" className="mt-4 max-w-full text-[0.55rem] font-medium uppercase leading-relaxed tracking-[0.12em] text-brand-champagne sm:text-[0.65rem] sm:tracking-[0.2em]">
       Timeless Craft · Modern Grace
-    </p>
+    </FallingContent>
 
   </div>
 </div>
 
 
 
-      </ScrollReveal>
+      </div>
     </section>
   );
 }
