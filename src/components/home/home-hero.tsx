@@ -157,7 +157,7 @@ export function HomeHero() {
             aria-label="Crafted to be remembered."
             className="mt-6 max-w-xl text-5xl leading-[1.08] font-medium tracking-tight text-white sm:text-6xl lg:text-7xl"
           >
-            <FallingLetters text="Crafted to be remembered." />
+            <FallingLetters text="Crafted to be remembered" />
           </h1>
           <FallingContent as="p" className="mt-6 max-w-lg text-base leading-7 text-white/85 sm:text-lg sm:leading-8">
             Timeless Kanjivarams, temple-inspired jewellery, and handcrafted

@@ -13,7 +13,6 @@ import {
   Package,
   Pin,
   PlusCircle,
-  ShieldCheck,
   Store,
   UserRound,
   X,
@@ -253,34 +252,9 @@ export function AdminShell({
               >
                 <Menu className="size-5" aria-hidden="true" />
               </button>
-
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-heading text-base font-semibold tracking-wide text-foreground sm:text-lg">
-                    PRIYA&apos;S BOUTIQUE
-                  </span>
-                  <span className="hidden text-muted-foreground sm:inline">/</span>
-                  <span className="hidden text-sm font-medium text-muted-foreground sm:inline">
-                    Admin Dashboard
-                  </span>
-                </div>
-              </div>
             </div>
 
             <div className="flex shrink-0 items-center gap-2.5">
-              <span className="hidden items-center gap-1.5 rounded-full border border-brand-champagne/70 bg-brand-beige/70 px-3 py-1 text-xs font-semibold text-brand-burgundy md:inline-flex">
-                <ShieldCheck className="size-3.5" aria-hidden="true" />
-                Administrator
-              </span>
-
-              <Link
-                href="/"
-                className="hidden min-h-9 items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-brand-burgundy hover:text-brand-burgundy sm:inline-flex"
-              >
-                <Store className="size-3.5" aria-hidden="true" />
-                View Storefront
-              </Link>
-
               <Link
                 href="/admin/profile"
                 aria-label="Admin profile"
@@ -293,16 +267,6 @@ export function AdminShell({
                   {adminName || "Admin"}
                 </span>
               </Link>
-
-              <form action="/auth/logout" method="post" className="hidden sm:block">
-                <button
-                  type="submit"
-                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-secondary"
-                >
-                  <LogOut className="size-3.5 text-muted-foreground" aria-hidden="true" />
-                  Sign Out
-                </button>
-              </form>
             </div>
           </div>
         </header>

@@ -13,12 +13,18 @@ export function StoreLoadingScreen() {
     const startedAt = Date.now();
     let hideTimer: ReturnType<typeof setTimeout> | undefined;
 
+    const hide = () => {
+      setVisible(false);
+      document.body.dataset.storeLoaded = "true";
+      window.dispatchEvent(new Event("priya:store-loaded"));
+    };
+
     const hideWhenReady = () => {
       const remaining = Math.max(
         0,
         MINIMUM_DISPLAY_MS - (Date.now() - startedAt),
       );
-      hideTimer = setTimeout(() => setVisible(false), remaining);
+      hideTimer = setTimeout(hide, remaining);
     };
 
     if (document.readyState === "complete") {
@@ -27,7 +33,7 @@ export function StoreLoadingScreen() {
       window.addEventListener("load", hideWhenReady, { once: true });
     }
 
-    const failsafe = setTimeout(() => setVisible(false), MAXIMUM_DISPLAY_MS);
+    const failsafe = setTimeout(hide, MAXIMUM_DISPLAY_MS);
 
     return () => {
       window.removeEventListener("load", hideWhenReady);

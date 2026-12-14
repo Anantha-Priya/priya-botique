@@ -13,8 +13,26 @@ interface FallingTextProps {
 export function FallingText({ as: Tag, text, className = "", id, ariaHidden = false }: FallingTextProps) {
   const ref = useRef<HTMLElement>(null);
   const [isVisible, setIsVisible] = useState(false);
+  const [isReady, setIsReady] = useState(
+    () =>
+      typeof document !== "undefined" &&
+      document.body?.dataset.storeLoaded === "true",
+  );
 
   useEffect(() => {
+    if (document.body.dataset.storeLoaded === "true") {
+      const frame = window.requestAnimationFrame(() => setIsReady(true));
+      return () => window.cancelAnimationFrame(frame);
+    }
+
+    const handleStoreLoaded = () => setIsReady(true);
+    window.addEventListener("priya:store-loaded", handleStoreLoaded, { once: true });
+    return () => window.removeEventListener("priya:store-loaded", handleStoreLoaded);
+  }, []);
+
+  useEffect(() => {
+    if (!isReady) return;
+
     const element = ref.current;
     if (!element) return;
 
@@ -30,7 +48,7 @@ export function FallingText({ as: Tag, text, className = "", id, ariaHidden = fa
 
     observer.observe(element);
     return () => observer.disconnect();
-  }, []);
+  }, [isReady]);
 
   let letterIndex = 0;
 

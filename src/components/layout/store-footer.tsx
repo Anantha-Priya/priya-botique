@@ -48,7 +48,7 @@ function StoreFooterContent({ isHomePage }: { isHomePage: boolean }) {
               )}
             </Link>
             <p className={`mt-1.5 max-w-xs text-xs leading-5 ${secondaryTextColor}`}>
-              Crafted to be rembered....
+              Crafted to be remembered...
             </p>
           </div>
 
@@ -168,7 +168,7 @@ function StoreFooterContent({ isHomePage }: { isHomePage: boolean }) {
             )}
           </Link>
           <p className={`mt-4 max-w-xs text-sm leading-6 ${secondaryTextColor}`}>
-            Crafted to be rembered....
+            Crafted to be remembered...
           </p>
           <div
             role="img"
