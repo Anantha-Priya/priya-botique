@@ -12,6 +12,10 @@ import {
   normalizeCatalogueColorLabel,
   type CatalogueFilters,
 } from "@/lib/catalogue-filters";
+import {
+  buildCatalogueProductSearchFilter,
+  buildCatalogueSearchPattern,
+} from "@/lib/catalogue-search-query";
 import type { CatalogueFilterConfiguration } from "@/lib/catalogue-filter-config";
 import { parseFilterConfiguration } from "@/lib/catalogue-filter-config";
 
@@ -563,9 +567,7 @@ export async function searchProducts(
     .select(baseSelect)
     .eq("is_active", true)
     .eq("categories.is_active", true)
-    .or(
-      `name.ilike.%${trimmed}%,description.ilike.%${trimmed}%,fabric.ilike.%${trimmed}%`,
-    )
+    .or(buildCatalogueProductSearchFilter(trimmed))
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
     .limit(limit)
@@ -576,7 +578,7 @@ export async function searchProducts(
     .from("categories")
     .select("slug")
     .eq("is_active", true)
-    .ilike("name", `%${trimmed}%`);
+    .ilike("name", buildCatalogueSearchPattern(trimmed));
 
   const [{ data: productData, error: productError }, { data: catData }] =
     await Promise.all([productSearchPromise, categorySearchPromise]);

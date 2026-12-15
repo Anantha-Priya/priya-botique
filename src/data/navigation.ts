@@ -23,4 +23,5 @@ export const policyNavigation = [
   { label: "Shipping & delivery", href: "/policies/shipping" },
   { label: "Returns & exchanges", href: "/policies/returns" },
   { label: "Terms of service", href: "/policies/terms" },
+  { label: "Privacy Policy", href: "/policies/privacy" },
 ] satisfies NavigationItem[];

@@ -19,7 +19,6 @@ import {
 } from "@/lib/product-selection";
 import type { ProductDetail } from "@/lib/catalogue";
 
-const STANDARD_CLOTHING_SIZES = ["XS", "S", "M", "L", "XL", "XXL"];
 const FREE_SIZE_VALUE = "Free Size";
 
 function attributeLabel(key: string): string {
