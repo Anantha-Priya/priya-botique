@@ -1,7 +1,11 @@
 import "server-only";
 
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { createHash } from "node:crypto";
 import { cookies } from "next/headers";
+import {
+  signDeletePermissionPayload,
+  verifyDeletePermissionSignature,
+} from "./delete-permission-signing";
 
 export const DELETE_PERMISSION_COOKIE = "priya_admin_delete_perm";
 export const DELETE_PERMISSION_TTL_MS = 5 * 60 * 1000;
@@ -20,22 +24,6 @@ interface DeletePermissionPayload {
   exp: number;
 }
 
-function getSigningSecret(): string {
-  const secret =
-    process.env.SUPABASE_SECRET_KEY ??
-    process.env.SUPABASE_SERVICE_ROLE_KEY ??
-    process.env.CLOUDINARY_API_SECRET ??
-    process.env.RAZORPAY_KEY_SECRET;
-
-  if (!secret) {
-    throw new Error(
-      "A server secret is required to sign administrator deletion permissions.",
-    );
-  }
-
-  return secret;
-}
-
 async function getCurrentSessionMarker(): Promise<string> {
   const cookieStore = await cookies();
   const authCookies = cookieStore
@@ -51,19 +39,6 @@ async function getCurrentSessionMarker(): Promise<string> {
     .slice(0, 24);
 }
 
-function signPayload(encodedPayload: string): string {
-  return createHmac("sha256", getSigningSecret())
-    .update(encodedPayload)
-    .digest("base64url");
-}
-
-function safeEqual(a: string, b: string): boolean {
-  const bufA = Buffer.from(a);
-  const bufB = Buffer.from(b);
-  if (bufA.length !== bufB.length) return false;
-  return timingSafeEqual(bufA, bufB);
-}
-
 export async function createDeletePermissionToken(userId: string): Promise<{
   token: string;
   expiresAt: number;
@@ -76,7 +51,10 @@ export async function createDeletePermissionToken(userId: string): Promise<{
     exp: expiresAt,
   };
   const encoded = Buffer.from(JSON.stringify(payload)).toString("base64url");
-  const signature = signPayload(encoded);
+  const signature = signDeletePermissionPayload(
+    encoded,
+    process.env.ADMIN_SIGNING_SECRET,
+  );
   return {
     token: `${encoded}.${signature}`,
     expiresAt,
@@ -101,14 +79,13 @@ export async function getDeletePermissionState(
   const encoded = rawToken.slice(0, dotIndex);
   const providedSig = rawToken.slice(dotIndex + 1);
 
-  let expectedSig: string;
-  try {
-    expectedSig = signPayload(encoded);
-  } catch {
-    return { enabled: false, expiresAt: null, status: "disabled" };
-  }
-
-  if (!safeEqual(providedSig, expectedSig)) {
+  if (
+    !verifyDeletePermissionSignature(
+      encoded,
+      providedSig,
+      process.env.ADMIN_SIGNING_SECRET,
+    )
+  ) {
     return { enabled: false, expiresAt: null, status: "disabled" };
   }
 

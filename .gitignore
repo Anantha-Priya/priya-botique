@@ -37,6 +37,10 @@ yarn-error.log*
 # vercel
 .vercel
 
+# local tooling state
+/.kilo/plans/
+/supabase/.temp/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
