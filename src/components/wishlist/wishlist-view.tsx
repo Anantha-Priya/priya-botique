@@ -194,7 +194,10 @@ function WishlistProductCard({
     <article className="group relative flex flex-col justify-between">
       <div>
         <div className="relative aspect-[4/5] overflow-hidden rounded-xl bg-brand-beige">
-          <Link href={`/products/${item.productSlug}`}>
+          <Link
+            href={`/products/${item.productSlug}`}
+            className="absolute inset-0"
+          >
             {item.imageUrl ? (
               <CloudinaryImage
                 src={item.imageUrl}
