@@ -55,7 +55,7 @@ export function StoreHeader() {
 async function AdminAwareHeaderUtilityActions() {
   const supabase = await createRenderClient();
   const { data: userData, error: userError } = await supabase.auth.getUser();
-  if (userError) {
+  if (userError && userError.name !== "AuthSessionMissingError") {
     console.error("Unable to verify the current user for storefront navigation.", userError);
   }
 

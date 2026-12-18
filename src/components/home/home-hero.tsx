@@ -13,14 +13,17 @@ import { FallingContent, FallingLetters } from "./falling-letters";
 const heroSlides = [
   {
     src: "/images/hero5.webp",
+    mobileSrc: "/images/homepage-jewellery.webp",
     alt: "Woman wearing an ivory embroidered lehenga in a sandstone palace archway.",
   },
   {
     src: "/images/hero7.webp",
+    mobileSrc: "/images/homepage-slide-kurta.jpg",
     alt: "Woman wearing a navy embroidered lehenga beside a tropical lakeside.",
   },
   {
     src: "/images/hero6.webp",
+    mobileSrc: "/images/homepage-slide-saree.jpg",
     alt: "Woman wearing a green saree sitting in a grassy field.",
   },
 ] as const;
@@ -124,23 +127,29 @@ export function HomeHero() {
             }`}
             role="group"
           >
-            <Image
-              src={slide.src}
-              alt=""
-              fill
-              sizes="100vw"
-              aria-hidden="true"
-              className="scale-110 object-cover blur-xl brightness-50"
-            />
-            <Image
-              src={slide.src}
-              alt={slide.alt}
-              fill
-              preload={index === 0}
-              loading={index === 0 ? undefined : "lazy"}
-              sizes="100vw"
-              className="object-cover"
-            />
+            <picture className="absolute inset-0">
+              <source media="(max-width: 767px)" srcSet={slide.mobileSrc} />
+              <Image
+                src={slide.src}
+                alt=""
+                fill
+                sizes="100vw"
+                aria-hidden="true"
+                className="scale-110 object-cover blur-xl brightness-50"
+              />
+            </picture>
+            <picture className="absolute inset-0">
+              <source media="(max-width: 767px)" srcSet={slide.mobileSrc} />
+              <Image
+                src={slide.src}
+                alt={slide.alt}
+                fill
+                preload={index === 0}
+                loading={index === 0 ? undefined : "lazy"}
+                sizes="100vw"
+                className="object-cover"
+              />
+            </picture>
           </div>
         ))}
         <div className="absolute inset-0 bg-gradient-to-r from-[#241915]/85 via-[#241915]/55 to-[#241915]/15" />

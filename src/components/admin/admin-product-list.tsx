@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { AlertTriangle, Clock, Pencil, Pin, PinOff, Trash2 } from "lucide-react";
 import { CloudinaryImage } from "@/components/cloudinary-image";
-import type { DeletePermissionState } from "@/lib/admin/delete-permission";
 import { formatINR } from "@/lib/format-currency";
+import { useAdminDeletePermission } from "./admin-delete-permission-context";
 
 export interface AdminProductListItem {
   id: string;
@@ -41,11 +41,9 @@ function formatCountdown(remainingMs: number): string {
 export function AdminProductList({
   initialProducts,
   migrationPending = false,
-  initialDeletePermission = { enabled: false, expiresAt: null, status: "disabled" },
 }: {
   initialProducts: AdminProductListItem[];
   migrationPending?: boolean;
-  initialDeletePermission?: DeletePermissionState;
 }) {
   const router = useRouter();
   const [products, setProducts] = useState<AdminProductListItem[]>(initialProducts);
@@ -56,28 +54,10 @@ export function AdminProductList({
     text: string;
   } | null>(null);
 
-  const [deletePermission, setDeletePermission] = useState<DeletePermissionState>(
-    initialDeletePermission,
-  );
-  const [now, setNow] = useState<number>(() => Date.now());
+  const { permission: deletePermission, now, setPermission: setDeletePermission } =
+    useAdminDeletePermission();
   const [deleteTarget, setDeleteTarget] = useState<AdminProductListItem | null>(null);
   const [deleting, setDeleting] = useState(false);
-
-  useEffect(() => {
-    if (!deletePermission.enabled || !deletePermission.expiresAt) return;
-    const interval = window.setInterval(() => {
-      const current = Date.now();
-      setNow(current);
-      if (deletePermission.expiresAt && current >= deletePermission.expiresAt) {
-        setDeletePermission({
-          enabled: false,
-          expiresAt: deletePermission.expiresAt,
-          status: "expired",
-        });
-      }
-    }, 1000);
-    return () => window.clearInterval(interval);
-  }, [deletePermission.enabled, deletePermission.expiresAt]);
 
   const remainingMs =
     deletePermission.enabled && deletePermission.expiresAt

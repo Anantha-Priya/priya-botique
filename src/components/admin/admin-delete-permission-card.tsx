@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Clock, ShieldAlert, Trash2 } from "lucide-react";
 import type { DeletePermissionState } from "@/lib/admin/delete-permission";
+import { useAdminDeletePermission } from "./admin-delete-permission-context";
 
 function formatCountdown(remainingMs: number): string {
   const totalSeconds = Math.max(0, Math.ceil(remainingMs / 1000));
@@ -11,35 +12,13 @@ function formatCountdown(remainingMs: number): string {
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
-export function AdminDeletePermissionCard({
-  initialState,
-}: {
-  initialState: DeletePermissionState;
-}) {
-  const [permission, setPermission] = useState<DeletePermissionState>(initialState);
-  const [now, setNow] = useState<number>(() => Date.now());
+export function AdminDeletePermissionCard() {
+  const { permission, now, setPermission } = useAdminDeletePermission();
   const [showPasswordPrompt, setShowPasswordPrompt] = useState(false);
   const [password, setPassword] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [feedback, setFeedback] = useState("");
-
-  useEffect(() => {
-    if (!permission.enabled || !permission.expiresAt) return;
-    const interval = window.setInterval(() => {
-      const current = Date.now();
-      setNow(current);
-      if (permission.expiresAt && current >= permission.expiresAt) {
-        setPermission({
-          enabled: false,
-          expiresAt: permission.expiresAt,
-          status: "expired",
-        });
-        setFeedback("");
-      }
-    }, 1000);
-    return () => window.clearInterval(interval);
-  }, [permission.enabled, permission.expiresAt]);
 
   const remainingMs =
     permission.enabled && permission.expiresAt
@@ -69,7 +48,6 @@ export function AdminDeletePermissionCard({
         throw new Error(body?.error ?? "Unable to verify password.");
       }
 
-      setNow(Date.now());
       setPermission({
         enabled: true,
         expiresAt: body.expiresAt,

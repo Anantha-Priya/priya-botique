@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { AdminShell } from "@/components/admin/admin-shell";
+import { AdminDeletePermissionProvider } from "@/components/admin/admin-delete-permission-context";
+import { getDeletePermissionState } from "@/lib/admin/delete-permission";
 import { getAdminContextForRender } from "@/lib/admin/get-admin-context";
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
@@ -27,9 +29,13 @@ async function AdminLayoutGuard({ children }: { children: ReactNode }) {
     redirect("/account");
   }
 
+  const deletePermissionState = await getDeletePermissionState(user.id);
+
   return (
-    <AdminShell adminName={fullName} adminEmail={user.email ?? ""}>
-      {children}
-    </AdminShell>
+    <AdminDeletePermissionProvider initialState={deletePermissionState}>
+      <AdminShell adminName={fullName} adminEmail={user.email ?? ""}>
+        {children}
+      </AdminShell>
+    </AdminDeletePermissionProvider>
   );
 }
