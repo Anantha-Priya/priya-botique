@@ -22,11 +22,11 @@ async function getAdminContextFromClient(
     error: userError,
   } = await supabase.auth.getUser();
 
-  if (userError) {
+  if (userError && userError.name !== "AuthSessionMissingError") {
     throw new Error(`Unable to verify the current user: ${userError.message}`);
   }
 
-  if (!user) {
+  if (userError || !user) {
     return { supabase, user: null, isAdmin: false, fullName: "" };
   }
 

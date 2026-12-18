@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
+import { resolveAdminApiAccess } from "@/lib/admin/admin-api-access";
 import { getAdminContext } from "@/lib/admin/get-admin-context";
 import { isSameSiteRequest } from "@/lib/admin/is-same-site-request";
 import { CONTACT_SUBJECTS } from "@/lib/contact-validation";
@@ -18,9 +19,13 @@ function json(data: unknown, init?: ResponseInit) {
 }
 
 export async function GET(request: NextRequest) {
-  const admin = await getAdminContext();
-  if (!admin.user) return json({ error: "Sign in to continue." }, { status: 401 });
-  if (!admin.isAdmin) return json({ error: "Administrator access is required." }, { status: 403 });
+  const access = await resolveAdminApiAccess(getAdminContext, (error) => {
+    console.error("Unable to verify admin access for customer enquiries.", error);
+  });
+  if (!access.authorized) {
+    return json({ error: access.message }, { status: access.status });
+  }
+  const admin = access.admin;
 
   const params = request.nextUrl.searchParams;
   const status = params.get("status") ?? "all";
@@ -49,9 +54,13 @@ export async function PATCH(request: NextRequest) {
     return json({ error: "Request origin is not allowed." }, { status: 403 });
   }
 
-  const admin = await getAdminContext();
-  if (!admin.user) return json({ error: "Sign in to continue." }, { status: 401 });
-  if (!admin.isAdmin) return json({ error: "Administrator access is required." }, { status: 403 });
+  const access = await resolveAdminApiAccess(getAdminContext, (error) => {
+    console.error("Unable to verify admin access for customer enquiries.", error);
+  });
+  if (!access.authorized) {
+    return json({ error: access.message }, { status: access.status });
+  }
+  const admin = access.admin;
 
   const body = await request.json().catch(() => null);
   const parsed = updateSchema.safeParse(body);
