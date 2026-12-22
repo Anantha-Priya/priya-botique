@@ -3,13 +3,35 @@ import { revalidatePath } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { getDeletePermissionState } from "@/lib/admin/delete-permission";
+import {
+  cleanupCloudinaryUploads,
+  isSignedCloudinaryUploadCandidate,
+} from "@/lib/admin/cleanup-cloudinary-upload";
 import { getAdminContext } from "@/lib/admin/get-admin-context";
 import { isSameSiteRequest } from "@/lib/admin/is-same-site-request";
 import { revalidatePublicCatalogue } from "@/lib/catalogue-cache";
 import { updateProductSchema } from "@/lib/admin/product-validation";
 import { getCloudinaryServerClient } from "@/lib/cloudinary-server";
+import {
+  cloudinaryImageFormats,
+  cloudinaryMaxImageBytes,
+  extractCloudinaryPublicId,
+  isValidCloudinaryProductImageId,
+} from "@/lib/cloudinary-upload";
 
 const idSchema = z.string().uuid();
+const uploadedImageSchema = z.object({
+  publicId: z.string().min(1).max(255),
+  secureUrl: z.string().url(),
+  altText: z.string().trim().min(1).max(300),
+  uploadParams: z.object({
+    overwrite: z.boolean(),
+    public_id: z.string().min(1).max(255),
+    timestamp: z.number().int(),
+    upload_preset: z.string().min(1).max(255),
+  }),
+  uploadSignature: z.string().min(1).max(128),
+});
 
 function buildVariantSku(slug: string, suffix: string): string {
   const prefix = slug.toUpperCase().replace(/[^A-Z0-9]+/g, "-").slice(0, 24);
@@ -46,6 +68,24 @@ export async function PATCH(
   }
 
   const data = parsed.data;
+  const imagesParsed = z.array(uploadedImageSchema).max(20).safeParse(
+    body && typeof body === "object" ? (body as { uploadedImages?: unknown }).uploadedImages ?? [] : [],
+  );
+  if (!imagesParsed.success) {
+    return NextResponse.json({ error: "Uploaded image details are invalid." }, { status: 400 });
+  }
+  const uploadedImages = imagesParsed.data;
+  const primaryUploadIndex = z.number().int().min(0).safeParse(
+    body && typeof body === "object"
+      ? (body as { primaryUploadImageIndex?: unknown }).primaryUploadImageIndex
+      : undefined,
+  );
+  if (
+    data.willUploadPrimaryImage &&
+    (!primaryUploadIndex.success || primaryUploadIndex.data >= uploadedImages.length)
+  ) {
+    return NextResponse.json({ error: "Select a valid uploaded primary image." }, { status: 400 });
+  }
 
   const { data: existingProduct, error: existingError } = await admin.supabase
     .from("products")
@@ -78,242 +118,159 @@ export async function PATCH(
   if (data.productType) productAttributes.product_type = data.productType;
   else delete productAttributes.product_type;
 
-  const { data: updatedProduct, error: updateError } = await admin.supabase
-    .from("products")
-    .update({
-      category_id: category.id,
-      name: data.name,
-      description: data.description,
-      fabric: data.material,
-      attributes: productAttributes,
-      base_price: data.price,
-      compare_at_price: data.compareAtPrice ?? null,
-      is_active: data.isActive,
-    })
-    .eq("id", id)
-    .select("id,name,slug")
-    .single();
-
-  if (updateError || !updatedProduct) {
-    return NextResponse.json(
-      { error: updateError?.message ?? "Unable to update product." },
-      { status: 500 },
-    );
-  }
-
-  // Sync product_variants safely without deleting referenced rows
+  // Read current rows to preserve stable variant IDs and existing attributes.
   const { data: existingVariants, error: variantsFetchError } = await admin.supabase
     .from("product_variants")
     .select("id,size,is_default,attributes")
     .eq("product_id", id);
 
   if (variantsFetchError) {
-    revalidatePublicCatalogue();
     return NextResponse.json(
-      { error: "Product updated, but unable to load variants." },
+      { error: "Unable to load the selected product variants." },
       { status: 500 },
     );
   }
 
   const currentVariants = existingVariants ?? [];
+  const variantUpdates: Record<string, unknown>[] = [];
 
   if (data.categorySlug === "clothing") {
     const enabledSizes = (data.sizeStocks ?? []).filter((item) => item.enabled);
-    const enabledSizeSet = new Set<string>(enabledSizes.map((item) => item.size));
-
-    // Clear default flag first to respect unique partial index
-    await admin.supabase
-      .from("product_variants")
-      .update({ is_default: false })
-      .eq("product_id", id)
-      .eq("is_default", true);
-
-    // Deactivate variants not in enabledSizes (including non-size variants)
-    const toDeactivateIds = currentVariants
-      .filter((v) => !v.size || !enabledSizeSet.has(v.size))
-      .map((v) => v.id);
-
-    if (toDeactivateIds.length > 0) {
-      await admin.supabase
-        .from("product_variants")
-        .update({ is_active: false, is_default: false, stock_quantity: 0 })
-        .in("id", toDeactivateIds);
-    }
-
     for (let index = 0; index < enabledSizes.length; index++) {
       const item = enabledSizes[index];
       const match = currentVariants.find((v) => v.size === item.size);
       const isDefault = index === 0;
 
-      if (match) {
-        const { error: varUpdateErr } = await admin.supabase
-          .from("product_variants")
-          .update({
-            color: data.color,
-            attributes: { ...((match.attributes ?? {}) as Record<string, unknown>), material: data.material },
-            stock_quantity: item.stock,
-            is_active: true,
-            is_default: isDefault,
-          })
-          .eq("id", match.id);
-        if (varUpdateErr) {
-          revalidatePublicCatalogue();
-          return NextResponse.json({ error: varUpdateErr.message }, { status: 500 });
-        }
-      } else {
-        const { error: varInsertErr } = await admin.supabase
-          .from("product_variants")
-          .insert({
-            product_id: id,
-            sku: buildVariantSku(existingProduct.slug, item.size),
-            size: item.size,
-            color: data.color,
-            attributes: { material: data.material },
-            additional_price: 0,
-            stock_quantity: item.stock,
-            is_active: true,
-            is_default: isDefault,
-          });
-        if (varInsertErr) {
-          revalidatePublicCatalogue();
-          return NextResponse.json({ error: varInsertErr.message }, { status: 500 });
-        }
-      }
+      variantUpdates.push({
+        ...(match ? { id: match.id } : { sku: buildVariantSku(existingProduct.slug, item.size) }),
+        size: item.size, color: data.color,
+        attributes: { ...((match?.attributes ?? {}) as Record<string, unknown>), material: data.material },
+        stock_quantity: item.stock, is_active: true, is_default: isDefault,
+      });
     }
   } else {
-    // Jewellery or Accessories: single non-size variant
-    await admin.supabase
-      .from("product_variants")
-      .update({ is_default: false })
-      .eq("product_id", id)
-      .eq("is_default", true);
-
+    // Jewellery or accessories use one non-size variant.
     const stdVariant = currentVariants.find((v) => !v.size) ?? currentVariants[0] ?? null;
-    const otherIds = currentVariants
-      .filter((v) => v.id !== stdVariant?.id)
-      .map((v) => v.id);
+    variantUpdates.push({
+      ...(stdVariant ? { id: stdVariant.id } : { sku: buildVariantSku(existingProduct.slug, "STD") }),
+      size: null, color: data.color,
+      attributes: { ...((stdVariant?.attributes ?? {}) as Record<string, unknown>), material: data.material },
+      stock_quantity: data.stockQuantity ?? 0, is_active: true, is_default: true,
+    });
+  }
 
-    if (otherIds.length > 0) {
-      await admin.supabase
-        .from("product_variants")
-        .update({ is_active: false, is_default: false, stock_quantity: 0 })
-        .in("id", otherIds);
-    }
-
-    if (stdVariant) {
-      const { error: stdUpdateErr } = await admin.supabase
-        .from("product_variants")
-        .update({
-          size: null,
-          color: data.color,
-          attributes: { ...((stdVariant.attributes ?? {}) as Record<string, unknown>), material: data.material },
-          stock_quantity: data.stockQuantity ?? 0,
-          is_active: true,
-          is_default: true,
-        })
-        .eq("id", stdVariant.id);
-      if (stdUpdateErr) {
-        revalidatePublicCatalogue();
-        return NextResponse.json({ error: stdUpdateErr.message }, { status: 500 });
+  const cloudinaryConfiguration = uploadedImages.length ? getCloudinaryServerClient() : null;
+  if (uploadedImages.length && !cloudinaryConfiguration) {
+    return NextResponse.json({ error: "Cloudinary server configuration is incomplete." }, { status: 503 });
+  }
+  if (cloudinaryConfiguration) {
+    for (const image of uploadedImages) {
+      if (
+        !isValidCloudinaryProductImageId(image.publicId, id) ||
+        !isSignedCloudinaryUploadCandidate(
+          cloudinaryConfiguration.client,
+          cloudinaryConfiguration.apiSecret,
+          image,
+          id,
+          cloudinaryConfiguration.uploadPreset,
+        )
+      ) {
+        return NextResponse.json({ error: "Uploaded image is not scoped to this product." }, { status: 400 });
       }
-    } else {
-      const { error: stdInsertErr } = await admin.supabase
-        .from("product_variants")
-        .insert({
-          product_id: id,
-          sku: buildVariantSku(existingProduct.slug, "STD"),
-          size: null,
-          color: data.color,
-          attributes: { material: data.material },
-          additional_price: 0,
-          stock_quantity: data.stockQuantity ?? 0,
-          is_active: true,
-          is_default: true,
+      try {
+        const asset = await cloudinaryConfiguration.client.api.resource(image.publicId, {
+          resource_type: "image",
+          type: "upload",
         });
-      if (stdInsertErr) {
-        revalidatePublicCatalogue();
-        return NextResponse.json({ error: stdInsertErr.message }, { status: 500 });
+        if (
+          asset.resource_type !== "image" ||
+          asset.public_id !== image.publicId ||
+          asset.secure_url !== image.secureUrl ||
+          !cloudinaryImageFormats.includes(asset.format as (typeof cloudinaryImageFormats)[number]) ||
+          !Number.isSafeInteger(asset.bytes) ||
+          asset.bytes <= 0 ||
+          asset.bytes > cloudinaryMaxImageBytes
+        ) {
+          return NextResponse.json({ error: "The uploaded asset does not meet the image requirements." }, { status: 422 });
+        }
+      } catch {
+        return NextResponse.json({ error: "Cloudinary could not verify an uploaded image." }, { status: 422 });
       }
     }
   }
 
-  // Handle explicit image removals
-  if (data.removeImageIds.length > 0) {
-    const { error: removeImgErr } = await admin.supabase
-      .from("product_images")
-      .delete()
-      .eq("product_id", id)
-      .in("id", data.removeImageIds);
-
-    if (removeImgErr) {
-      revalidatePublicCatalogue();
-      return NextResponse.json(
-        { error: `Unable to remove selected images: ${removeImgErr.message}` },
-        { status: 500 },
-      );
+  const { data: rpcProduct, error: updateError } = await admin.supabase.rpc(
+    "update_product_transaction",
+    {
+      p_product_id: id,
+      p_product: {
+        category_id: category.id,
+        name: data.name,
+        description: data.description,
+        fabric: data.material,
+        attributes: productAttributes,
+        base_price: data.price,
+        compare_at_price: data.compareAtPrice ?? null,
+        is_active: data.isActive,
+      },
+      p_variants: variantUpdates,
+      p_remove_image_ids: data.removeImageIds,
+      p_primary_image_id: data.willUploadPrimaryImage ? null : data.primaryImageId ?? null,
+      p_new_images: uploadedImages.map(({ secureUrl, altText }) => ({
+        image_url: secureUrl,
+        alt_text: altText,
+      })),
+      p_primary_new_image_index: data.willUploadPrimaryImage ? primaryUploadIndex.data : null,
+    },
+  );
+  if (updateError || !rpcProduct) {
+    let cleanupWarning: string | undefined;
+    if (uploadedImages.length > 0 && cloudinaryConfiguration) {
+      try {
+        const cleanup = await cleanupCloudinaryUploads(
+          admin.supabase,
+          cloudinaryConfiguration.client,
+          cloudinaryConfiguration.cloudName,
+          cloudinaryConfiguration.apiSecret,
+          cloudinaryConfiguration.uploadPreset,
+          id,
+          uploadedImages.map(({ publicId, uploadParams, uploadSignature }) => ({
+            publicId,
+            uploadParams,
+            uploadSignature,
+          })),
+        );
+        if (cleanup.failures.length > 0) {
+          cleanupWarning = "Some newly uploaded images could not be cleaned up and may need a retry.";
+        }
+      } catch (error) {
+        console.error("Cloudinary cleanup after product update failure could not finish", {
+          productId: id,
+          reason: error instanceof Error ? error.message : "Unknown cleanup error",
+        });
+        cleanupWarning = "Newly uploaded image cleanup could not finish and may need a retry.";
+      }
     }
+    return NextResponse.json(
+      {
+        error: updateError?.message ?? "Unable to update product.",
+        ...(cleanupWarning ? { cleanupWarning } : {}),
+      },
+      { status: updateError?.code === "P0002" ? 404 : 500 },
+    );
   }
 
-  // Handle primary image selection among remaining existing images
-  if (!data.willUploadPrimaryImage) {
-    const { data: remainingImages } = await admin.supabase
-      .from("product_images")
-      .select("id,is_primary,sort_order")
-      .eq("product_id", id)
-      .order("sort_order", { ascending: true });
-
-    if (remainingImages && remainingImages.length > 0) {
-      const targetId =
-        data.primaryImageId && remainingImages.some((img) => img.id === data.primaryImageId)
-          ? data.primaryImageId
-          : remainingImages.find((img) => img.is_primary)?.id ?? remainingImages[0].id;
-
-      const currentPrimary = remainingImages.find((img) => img.is_primary);
-      if (currentPrimary && currentPrimary.id !== targetId) {
-        await admin.supabase
-          .from("product_images")
-          .update({ is_primary: false })
-          .eq("id", currentPrimary.id);
-      }
-
-      if (!currentPrimary || currentPrimary.id !== targetId) {
-        await admin.supabase
-          .from("product_images")
-          .update({ is_primary: true })
-          .eq("id", targetId);
-      }
-    }
+  const { data: updatedImages, error: updatedImagesError } = await admin.supabase
+    .from("product_images")
+    .select("id,image_url,alt_text,sort_order,is_primary")
+    .eq("product_id", id)
+    .order("sort_order", { ascending: true });
+  if (updatedImagesError) {
+    return NextResponse.json({ error: "Product was saved, but its images could not be reloaded." }, { status: 500 });
   }
 
   revalidatePublicCatalogue();
-  return NextResponse.json({ product: updatedProduct });
-}
-
-function extractCloudinaryPublicId(imageUrl: string, cloudName: string): string | null {
-  try {
-    const parsed = new URL(imageUrl);
-    if (parsed.hostname !== "res.cloudinary.com") return null;
-    const prefix = `/${cloudName}/image/upload/`;
-    const idx = parsed.pathname.indexOf(prefix);
-    if (idx === -1) return null;
-
-    const rest = parsed.pathname.slice(idx + prefix.length);
-    const segments = rest.split("/").filter(Boolean);
-    // Skip transformation segments and optional version segment (v123456)
-    while (segments.length > 0 && (segments[0].includes(",") || /^(f|q|w|h|c|dpr)_/.test(segments[0]))) {
-      segments.shift();
-    }
-    if (segments.length > 0 && /^v\d+$/.test(segments[0])) {
-      segments.shift();
-    }
-    if (segments.length === 0) return null;
-
-    const joined = segments.join("/");
-    const lastDot = joined.lastIndexOf(".");
-    return lastDot > 0 ? joined.slice(0, lastDot) : joined;
-  } catch {
-    return null;
-  }
+  return NextResponse.json({ product: rpcProduct, images: updatedImages ?? [] });
 }
 
 export async function DELETE(

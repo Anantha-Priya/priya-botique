@@ -54,6 +54,7 @@ export interface EditableProductData {
 
 interface SelectedImageFile {
   id: string;
+  uploadId: string;
   file: File;
   previewUrl: string;
   altText: string;
@@ -76,6 +77,20 @@ interface CloudinaryUploadResponse {
   secure_url: string;
 }
 
+interface UploadedProductImage {
+  publicId: string;
+  secureUrl: string;
+  altText: string;
+  uploadParams: SignatureResponse["params"];
+  uploadSignature: string;
+}
+
+interface SignedUploadCandidate {
+  publicId: string;
+  uploadParams: SignatureResponse["params"];
+  uploadSignature: string;
+}
+
 type SizeStockState = Record<ClothingSize, { enabled: boolean; stock: string }>;
 
 function createInitialSizeStocks(): SizeStockState {
@@ -96,45 +111,15 @@ async function uploadSingleProductImage(
   fallbackAlt: string,
   isPrimary: boolean,
 ): Promise<ExistingProductImage> {
-  const signatureResponse = await fetch("/api/admin/cloudinary-signature", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ productId }),
-  });
-  if (!signatureResponse.ok) {
-    const err = (await signatureResponse.json().catch(() => null)) as { error?: string } | null;
-    throw new Error(err?.error ?? "Unable to get image upload signature.");
-  }
-
-  const signature = (await signatureResponse.json()) as SignatureResponse;
-  const uploadData = new FormData();
-  uploadData.set("file", item.file);
-  uploadData.set("api_key", signature.apiKey);
-  uploadData.set("signature", signature.signature);
-  for (const [key, value] of Object.entries(signature.params)) {
-    uploadData.set(key, String(value));
-  }
-
-  const cloudinaryResponse = await fetch(
-    `https://api.cloudinary.com/v1_1/${encodeURIComponent(signature.cloudName)}/image/upload`,
-    { method: "POST", body: uploadData },
-  );
-  if (!cloudinaryResponse.ok) {
-    const err = (await cloudinaryResponse.json().catch(() => null)) as {
-      error?: { message?: string };
-    } | null;
-    throw new Error(err?.error?.message ?? "Cloudinary image upload failed.");
-  }
-
-  const uploaded = (await cloudinaryResponse.json()) as CloudinaryUploadResponse;
+  const uploaded = await uploadProductImageToCloudinary(productId, item);
   const saveResponse = await fetch("/api/admin/product-images", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
       productId,
-      publicId: uploaded.public_id,
-      secureUrl: uploaded.secure_url,
-      altText: item.altText.trim() || fallbackAlt,
+      publicId: uploaded.publicId,
+      secureUrl: uploaded.secureUrl,
+      altText: uploaded.altText || fallbackAlt,
       isPrimary,
     }),
   });
@@ -145,6 +130,105 @@ async function uploadSingleProductImage(
     throw new Error(saveBody?.error ?? "Unable to save uploaded image.");
   }
   return saveBody.image;
+}
+
+async function uploadProductImageToCloudinary(
+  productId: string,
+  item: SelectedImageFile,
+  onCandidate?: (candidate: SignedUploadCandidate) => void,
+): Promise<UploadedProductImage> {
+  const signatureResponse = await fetch("/api/admin/cloudinary-signature", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ productId, ...(onCandidate ? { uploadId: item.uploadId } : {}) }),
+  });
+  if (!signatureResponse.ok) {
+    const err = (await signatureResponse.json().catch(() => null)) as { error?: string } | null;
+    throw new Error(err?.error ?? "Unable to get image upload signature.");
+  }
+
+  const signature = (await signatureResponse.json()) as SignatureResponse;
+  const candidate: SignedUploadCandidate = {
+    publicId: signature.params.public_id,
+    uploadParams: signature.params,
+    uploadSignature: signature.signature,
+  };
+  onCandidate?.(candidate);
+  const uploadData = new FormData();
+  uploadData.set("file", item.file);
+  uploadData.set("api_key", signature.apiKey);
+  uploadData.set("signature", signature.signature);
+  for (const [key, value] of Object.entries(signature.params)) {
+    uploadData.set(key, String(value));
+  }
+
+  try {
+    const cloudinaryResponse = await fetch(
+      `https://api.cloudinary.com/v1_1/${encodeURIComponent(signature.cloudName)}/image/upload`,
+      { method: "POST", body: uploadData },
+    );
+    if (!cloudinaryResponse.ok) {
+      const err = (await cloudinaryResponse.json().catch(() => null)) as {
+        error?: { message?: string };
+      } | null;
+      throw new Error(err?.error?.message ?? "Cloudinary image upload failed.");
+    }
+
+    const uploaded = (await cloudinaryResponse.json()) as CloudinaryUploadResponse;
+    return {
+      publicId: uploaded.public_id,
+      secureUrl: uploaded.secure_url,
+      altText: item.altText.trim(),
+      uploadParams: signature.params,
+      uploadSignature: signature.signature,
+    };
+  } catch (uploadError) {
+    if (onCandidate) {
+      const verificationResponse = await fetch("/api/admin/product-images/verify", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ productId, publicId: signature.params.public_id }),
+      }).catch(() => null);
+      if (verificationResponse?.ok) {
+        const verified = (await verificationResponse.json().catch(() => null)) as
+          | { secureUrl?: string }
+          | null;
+        if (verified?.secureUrl) {
+          return {
+            publicId: signature.params.public_id,
+            secureUrl: verified.secureUrl,
+            altText: item.altText.trim(),
+            uploadParams: signature.params,
+            uploadSignature: signature.signature,
+          };
+        }
+      }
+    }
+    throw uploadError;
+  }
+}
+
+async function cleanupUncommittedProductUploads(
+  productId: string,
+  candidates: SignedUploadCandidate[],
+): Promise<string | null> {
+  if (candidates.length === 0) return null;
+  try {
+    const response = await fetch("/api/admin/product-images/cleanup", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ productId, candidates }),
+    });
+    const body = (await response.json().catch(() => null)) as
+      | { failures?: { publicId: string; reason: string }[] }
+      | null;
+    if (!response.ok || (body?.failures?.length ?? 0) > 0) {
+      return "Some uncommitted Cloudinary uploads could not be cleaned up and may need a retry.";
+    }
+    return null;
+  } catch {
+    return "Cloudinary cleanup could not be reached; uncommitted uploads may need a retry.";
+  }
 }
 
 export function ProductForm({
@@ -227,6 +311,7 @@ export function ProductForm({
       }
       validFiles.push({
         id: `${file.name}-${file.size}-${Math.random().toString(36).slice(2)}`,
+        uploadId: crypto.randomUUID(),
         file,
         previewUrl: URL.createObjectURL(file),
         altText: "",
@@ -379,6 +464,8 @@ export function ProductForm({
     }
 
     setSubmitting(true);
+    const uploadCandidates: SignedUploadCandidate[] = [];
+    let updateCommitted = false;
 
     try {
       const basePayload = {
@@ -409,6 +496,18 @@ export function ProductForm({
           ? `/api/admin/products/${initialProduct.id}`
           : "/api/admin/products";
       const method = isEdit ? "PATCH" : "POST";
+      const uploadedForEdit: UploadedProductImage[] = [];
+      if (isEdit && initialProduct) {
+        for (const image of selectedImages) {
+          uploadedForEdit.push(
+            await uploadProductImageToCloudinary(
+              initialProduct.id,
+              image,
+              (candidate) => uploadCandidates.push(candidate),
+            ),
+          );
+        }
+      }
       const payload = isEdit
         ? {
             ...basePayload,
@@ -417,6 +516,13 @@ export function ProductForm({
               ? primaryTarget.slice(9)
               : null,
             willUploadPrimaryImage: primaryTarget.startsWith("new:"),
+            primaryUploadImageIndex: selectedImages.findIndex(
+              (image) => primaryTarget === `new:${image.id}`,
+            ),
+            uploadedImages: uploadedForEdit.map((image) => ({
+              ...image,
+              altText: image.altText || name.trim(),
+            })),
           }
         : basePayload;
 
@@ -427,7 +533,7 @@ export function ProductForm({
       });
 
       const saveBody = (await saveResponse.json().catch(() => null)) as
-        | { product?: { id: string; name: string; slug: string }; error?: string }
+        | { product?: { id: string; name: string; slug: string }; images?: ExistingProductImage[]; error?: string }
         | null;
 
       if (!saveResponse.ok || !saveBody?.product) {
@@ -435,12 +541,13 @@ export function ProductForm({
           saveBody?.error ?? `Unable to ${isEdit ? "update" : "create"} product.`,
         );
       }
+      updateCommitted = isEdit;
 
       const product = saveBody.product;
       let warning: string | undefined;
-      const newlySavedImages: ExistingProductImage[] = [];
+      const newlySavedImages: ExistingProductImage[] = isEdit ? (saveBody.images ?? []) : [];
 
-      if (selectedImages.length > 0) {
+      if (!isEdit && selectedImages.length > 0) {
         try {
           for (let index = 0; index < selectedImages.length; index++) {
             const image = selectedImages[index];
@@ -503,11 +610,17 @@ export function ProductForm({
         warning,
       });
     } catch (caught) {
-      setError(
-        caught instanceof Error
-          ? caught.message
-          : `Unable to ${isEdit ? "update" : "create"} product.`,
-      );
+      let message = caught instanceof Error
+        ? caught.message
+        : `Unable to ${isEdit ? "update" : "create"} product.`;
+      if (isEdit && initialProduct && uploadCandidates.length > 0 && !updateCommitted) {
+        const cleanupWarning = await cleanupUncommittedProductUploads(
+          initialProduct.id,
+          uploadCandidates,
+        );
+        if (cleanupWarning) message = `${message} ${cleanupWarning}`;
+      }
+      setError(message);
     } finally {
       setSubmitting(false);
     }

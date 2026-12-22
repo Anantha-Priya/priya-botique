@@ -10,6 +10,7 @@ import { getCloudinaryServerClient } from "@/lib/cloudinary-server";
 
 const requestSchema = z.object({
   productId: z.string().uuid(),
+  uploadId: z.string().uuid().optional(),
 });
 
 export async function POST(request: NextRequest) {
@@ -54,7 +55,7 @@ export async function POST(request: NextRequest) {
 
   const { client: cloudinary, cloudName, apiKey, apiSecret, uploadPreset } =
     cloudinaryConfiguration;
-  const publicId = `priya-products/${product.id}/${randomUUID().replaceAll("-", "")}`;
+  const publicId = `priya-products/${product.id}/${(parsedBody.data.uploadId ?? randomUUID()).replaceAll("-", "")}`;
   if (!isValidCloudinaryProductImageId(publicId, product.id)) {
     throw new Error("Generated Cloudinary public ID was invalid.");
   }

@@ -29,3 +29,26 @@ export function isValidCloudinaryProductImageId(
     publicId,
   );
 }
+
+export function extractCloudinaryPublicId(imageUrl: string, cloudName: string): string | null {
+  try {
+    const parsed = new URL(imageUrl);
+    if (parsed.hostname !== "res.cloudinary.com") return null;
+    const prefix = `/${cloudName}/image/upload/`;
+    const idx = parsed.pathname.indexOf(prefix);
+    if (idx === -1) return null;
+
+    const segments = parsed.pathname.slice(idx + prefix.length).split("/").filter(Boolean);
+    while (segments.length > 0 && (segments[0].includes(",") || /^(f|q|w|h|c|dpr)_/.test(segments[0]))) {
+      segments.shift();
+    }
+    if (segments.length > 0 && /^v\d+$/.test(segments[0])) segments.shift();
+    if (segments.length === 0) return null;
+
+    const joined = segments.join("/");
+    const lastDot = joined.lastIndexOf(".");
+    return lastDot > 0 ? joined.slice(0, lastDot) : joined;
+  } catch {
+    return null;
+  }
+}
