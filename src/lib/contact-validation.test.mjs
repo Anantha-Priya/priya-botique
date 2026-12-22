@@ -3,7 +3,11 @@ import test from "node:test";
 import { contactMessageSchema } from "./contact-validation.ts";
 import { insertContactMessage, toContactMessageRow } from "./contact-database.ts";
 import { hasAllowedDeclaredSize, isHoneypotSubmission, readLimitedBody } from "./contact-request.ts";
-import { isContactRateLimited } from "./contact-rate-limit.ts";
+import {
+  consumeContactRateLimitWithRpc,
+  getContactRateLimitConfig,
+  hashClientIp,
+} from "./contact-rate-limit-core.ts";
 
 const validMessage = {
   fullName: "Priya Customer",
@@ -84,9 +88,45 @@ test("contact honeypot identifies filled spam field", () => {
   assert.equal(isHoneypotSubmission({ website: "spam" }), true);
 });
 
-test("contact rate limit allows five attempts and rejects the next within the window", () => {
-  const key = `contact-test-${crypto.randomUUID()}`;
-  for (let attempt = 0; attempt < 5; attempt += 1) assert.equal(isContactRateLimited(key, 1000 + attempt), false);
-  assert.equal(isContactRateLimited(key, 1005), true);
-  assert.equal(isContactRateLimited(key, 10 * 60 * 1000 + 1001), false);
+test("contact rate limit config defaults to 5 attempts per 600s and enforces shared RPC limits", async () => {
+  assert.deepEqual(getContactRateLimitConfig({}), {
+    limit: 5,
+    windowSeconds: 600,
+  });
+
+  const buckets = new Map();
+  let nowSeconds = 1_700_000_000;
+  const rpc = async ({ p_ip_hash, p_limit, p_window_seconds }) => {
+    const bucketStart = Math.floor(nowSeconds / p_window_seconds) * p_window_seconds;
+    const key = `${p_ip_hash}:${bucketStart}`;
+    const count = (buckets.get(key) ?? 0) + 1;
+    buckets.set(key, count);
+    const allowed = count <= p_limit;
+    return {
+      data: [
+        {
+          allowed,
+          request_count: count,
+          remaining: Math.max(0, p_limit - count),
+          retry_after_seconds: allowed ? 0 : bucketStart + p_window_seconds - nowSeconds,
+          reset_at: new Date((bucketStart + p_window_seconds) * 1000).toISOString(),
+        },
+      ],
+      error: null,
+    };
+  };
+
+  const ipHash = hashClientIp("203.0.113.5", "test-secret-at-least-32-bytes-long");
+  const config = { limit: 5, windowSeconds: 600 };
+
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const res = await consumeContactRateLimitWithRpc(rpc, { ipHash, config });
+    assert.equal(res.allowed, true);
+  }
+  const blocked = await consumeContactRateLimitWithRpc(rpc, { ipHash, config });
+  assert.equal(blocked.allowed, false);
+
+  nowSeconds += 601;
+  const afterWindow = await consumeContactRateLimitWithRpc(rpc, { ipHash, config });
+  assert.equal(afterWindow.allowed, true);
 });
