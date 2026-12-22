@@ -16,6 +16,7 @@ import {
   buildCatalogueProductSearchFilter,
   buildCatalogueSearchPattern,
 } from "@/lib/catalogue-search-query";
+import { runWithSharedSearchCache } from "@/lib/search-cache";
 import type { CatalogueFilterConfiguration } from "@/lib/catalogue-filter-config";
 import { parseFilterConfiguration } from "@/lib/catalogue-filter-config";
 
@@ -529,88 +530,106 @@ export async function getRelatedProducts(
 export async function searchProducts(
   query: string,
   limit = 48,
+  options?: {
+    filters?: Record<string, unknown>;
+    sort?: string;
+    page?: number;
+  },
 ): Promise<CatalogueProduct[]> {
-  const supabase = createPublicClient();
   const trimmed = query.trim().slice(0, 200);
+  const effectiveLimit = !trimmed ? 12 : limit;
 
-  const baseSelect = [
-    "id",
-    "slug",
-    "name",
-    "description",
-    "base_price",
-    "compare_at_price",
-    "categories!inner(name,slug)",
-    "product_images(image_url,alt_text,sort_order,is_primary)",
-    "product_variants(size,color,stock_quantity)",
-  ].join(",");
+  return runWithSharedSearchCache(
+    {
+      query: trimmed,
+      filters: options?.filters,
+      sort: options?.sort,
+      page: options?.page,
+      limit: effectiveLimit,
+    },
+    async () => {
+      const supabase = createPublicClient();
 
-  if (!trimmed) {
-    // Empty query → return most recently added active products (browse state)
-    const { data, error } = await supabase
-      .from("products")
-      .select(baseSelect)
-      .eq("is_active", true)
-      .eq("categories.is_active", true)
-      .order("created_at", { ascending: false })
-      .order("id", { ascending: false })
-      .limit(12)
-      .overrideTypes<CatalogueProduct[], { merge: false }>();
+      const baseSelect = [
+        "id",
+        "slug",
+        "name",
+        "description",
+        "base_price",
+        "compare_at_price",
+        "categories!inner(name,slug)",
+        "product_images(image_url,alt_text,sort_order,is_primary)",
+        "product_variants(size,color,stock_quantity)",
+      ].join(",");
 
-    if (error) throwQueryError("recent products", error.message);
-    return data ?? [];
-  }
+      if (!trimmed) {
+        // Empty query → return most recently added active products (browse state)
+        const { data, error } = await supabase
+          .from("products")
+          .select(baseSelect)
+          .eq("is_active", true)
+          .eq("categories.is_active", true)
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false })
+          .limit(effectiveLimit)
+          .overrideTypes<CatalogueProduct[], { merge: false }>();
 
-  // Search products by name, description, fabric
-  const productSearchPromise = supabase
-    .from("products")
-    .select(baseSelect)
-    .eq("is_active", true)
-    .eq("categories.is_active", true)
-    .or(buildCatalogueProductSearchFilter(trimmed))
-    .order("created_at", { ascending: false })
-    .order("id", { ascending: false })
-    .limit(limit)
-    .overrideTypes<CatalogueProduct[], { merge: false }>();
-
-  // Find categories matching the query name
-  const categorySearchPromise = supabase
-    .from("categories")
-    .select("slug")
-    .eq("is_active", true)
-    .ilike("name", buildCatalogueSearchPattern(trimmed));
-
-  const [{ data: productData, error: productError }, { data: catData }] =
-    await Promise.all([productSearchPromise, categorySearchPromise]);
-
-  if (productError) throwQueryError("search products", productError.message);
-
-  const productResults: CatalogueProduct[] = productData ?? [];
-  const foundIds = new Set(productResults.map((p) => p.id));
-
-  // If category names matched, also fetch products in those categories
-  const catSlugs = (catData ?? []).map((c) => c.slug);
-  if (catSlugs.length > 0) {
-    const { data: catProducts } = await supabase
-      .from("products")
-      .select(baseSelect)
-      .eq("is_active", true)
-      .eq("categories.is_active", true)
-      .in("categories.slug", catSlugs)
-      .order("created_at", { ascending: false })
-      .order("id", { ascending: false })
-      .limit(limit)
-      .overrideTypes<CatalogueProduct[], { merge: false }>();
-
-    for (const product of catProducts ?? []) {
-      if (!foundIds.has(product.id)) {
-        productResults.push(product);
-        foundIds.add(product.id);
+        if (error) throwQueryError("recent products", error.message);
+        return data ?? [];
       }
-    }
-  }
 
-  return productResults.slice(0, limit);
+      // Search products by name, description, fabric
+      const productSearchPromise = supabase
+        .from("products")
+        .select(baseSelect)
+        .eq("is_active", true)
+        .eq("categories.is_active", true)
+        .or(buildCatalogueProductSearchFilter(trimmed))
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
+        .limit(effectiveLimit)
+        .overrideTypes<CatalogueProduct[], { merge: false }>();
+
+      // Find categories matching the query name
+      const categorySearchPromise = supabase
+        .from("categories")
+        .select("slug")
+        .eq("is_active", true)
+        .ilike("name", buildCatalogueSearchPattern(trimmed));
+
+      const [{ data: productData, error: productError }, { data: catData }] =
+        await Promise.all([productSearchPromise, categorySearchPromise]);
+
+      if (productError) throwQueryError("search products", productError.message);
+
+      const productResults: CatalogueProduct[] = productData ?? [];
+      const foundIds = new Set(productResults.map((p) => p.id));
+
+      // If category names matched, also fetch products in those categories
+      const catSlugs = (catData ?? []).map((c) => c.slug);
+      if (catSlugs.length > 0) {
+        const { data: catProducts } = await supabase
+          .from("products")
+          .select(baseSelect)
+          .eq("is_active", true)
+          .eq("categories.is_active", true)
+          .in("categories.slug", catSlugs)
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false })
+          .limit(effectiveLimit)
+          .overrideTypes<CatalogueProduct[], { merge: false }>();
+
+        for (const product of catProducts ?? []) {
+          if (!foundIds.has(product.id)) {
+            productResults.push(product);
+            foundIds.add(product.id);
+          }
+        }
+      }
+
+      return productResults.slice(0, effectiveLimit);
+    },
+  );
 }
 
 export async function getPinnedNewArrivals(

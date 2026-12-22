@@ -28,6 +28,9 @@ export function CatalogueSearch() {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResults>(emptyResults);
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
+  const [errorMessage, setErrorMessage] = useState(
+    "Search is temporarily unavailable. Please try again.",
+  );
   const triggerRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLElement>(null);
@@ -85,7 +88,13 @@ export function CatalogueSearch() {
           { signal: controller.signal },
         );
         if (!response.ok) {
-          throw new Error("Search is temporarily unavailable. Please try again.");
+          const errorBody = (await response.json().catch(() => null)) as
+            | { error?: string }
+            | null;
+          throw new Error(
+            errorBody?.error ||
+              "Search is temporarily unavailable. Please try again.",
+          );
         }
 
         const data = (await response.json()) as SearchResults;
@@ -94,6 +103,11 @@ export function CatalogueSearch() {
       } catch (error) {
         if (error instanceof Error && error.name === "AbortError") return;
         setResults(emptyResults);
+        setErrorMessage(
+          error instanceof Error
+            ? error.message
+            : "Search is temporarily unavailable. Please try again.",
+        );
         setStatus("error");
       }
     }, 250);
@@ -196,7 +210,7 @@ export function CatalogueSearch() {
                   </div>
                 ) : status === "error" ? (
                   <p role="alert" className="px-6 py-10 text-center text-sm text-destructive">
-                    Search is temporarily unavailable. Please try again.
+                    {errorMessage}
                   </p>
                 ) : status === "success" ? (
                   <>

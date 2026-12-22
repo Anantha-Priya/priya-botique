@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { Suspense } from "react";
 import { searchProducts } from "@/lib/catalogue";
+import { consumeSearchRateLimit } from "@/lib/search-rate-limit";
 import { SearchShell } from "@/components/catalogue/search-shell";
 
 export const metadata: Metadata = {
@@ -21,10 +23,28 @@ export default function SearchPage({ searchParams }: SearchPageProps) {
 }
 
 async function SearchContent({ searchParams }: SearchPageProps) {
-  const params = await searchParams;
+  const [params, requestHeaders] = await Promise.all([
+    searchParams,
+    headers(),
+  ]);
   const query = (params.q ?? "").trim().slice(0, 200);
 
-  const results = await searchProducts(query);
+  const rateLimit = await consumeSearchRateLimit(requestHeaders);
+  if (!rateLimit.allowed) {
+    return (
+      <SearchShell
+        initialResults={[]}
+        initialQuery={query}
+        recentProducts={[]}
+        rateLimitError={{
+          message: `Too many search requests. Please wait ${rateLimit.retryAfterSeconds}s and try again.`,
+          retryAfterSeconds: rateLimit.retryAfterSeconds,
+        }}
+      />
+    );
+  }
+
+  const results = await searchProducts(query, 48);
 
   return (
     <SearchShell

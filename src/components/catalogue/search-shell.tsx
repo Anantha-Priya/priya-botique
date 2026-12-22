@@ -10,12 +10,17 @@ interface SearchShellProps {
   initialResults: CatalogueProduct[];
   initialQuery: string;
   recentProducts: CatalogueProduct[];
+  rateLimitError?: {
+    message: string;
+    retryAfterSeconds: number;
+  } | null;
 }
 
 export function SearchShell({
   initialResults,
   initialQuery,
   recentProducts,
+  rateLimitError = null,
 }: SearchShellProps) {
   const router = useRouter();
   const [inputValue, setInputValue] = useState(initialQuery);
@@ -76,8 +81,9 @@ export function SearchShell({
   }, [router]);
 
   const hasQuery = inputValue.trim().length > 0;
-  const showRecent = !hasQuery;
-  const showResults = hasQuery && !isLoading;
+  const isRateLimited = Boolean(rateLimitError);
+  const showRecent = !hasQuery && !isRateLimited;
+  const showResults = hasQuery && !isLoading && !isRateLimited;
   const hasResults = initialResults.length > 0;
 
   return (
@@ -114,6 +120,16 @@ export function SearchShell({
           </button>
         )}
       </div>
+
+      {/* Rate limit alert */}
+      {isRateLimited && rateLimitError ? (
+        <div
+          role="alert"
+          className="mb-8 rounded-xl border border-destructive/30 bg-destructive/5 px-6 py-5 text-sm text-destructive"
+        >
+          <p className="font-semibold">{rateLimitError.message}</p>
+        </div>
+      ) : null}
 
       {/* Loading skeleton */}
       {isLoading && (
