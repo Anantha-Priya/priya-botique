@@ -10,7 +10,14 @@ export interface TrustedSiteOriginEnvironment {
 function getHttpOrigin(value: string): string | null {
   try {
     const url = new URL(value);
-    if (url.protocol !== "http:" && url.protocol !== "https:") {
+    if (
+      (url.protocol !== "http:" && url.protocol !== "https:") ||
+      url.pathname !== "/" ||
+      url.search ||
+      url.hash ||
+      url.username ||
+      url.password
+    ) {
       return null;
     }
 
