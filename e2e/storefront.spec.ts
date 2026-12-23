@@ -96,11 +96,18 @@ test("contact validation shows errors and never calls the contact API", async ({
   });
 
   await page.goto("/contact");
-  await page.getByRole("button", { name: "Send Message" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Get in Touch" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Contact Us" }).click();
 
-  await expect(page.getByText("Enter your full name.", { exact: true })).toBeVisible();
-  await expect(page.getByText("Enter a valid email address.", { exact: true })).toBeVisible();
-  await expect(page.getByText("Choose a subject.", { exact: true })).toBeVisible();
-  await expect(page.getByText("Message must be at least 10 characters.", { exact: true })).toBeVisible();
+  const contactDialog = page.getByRole("dialog", { name: "Send Us a Message" });
+  await expect(contactDialog).toBeVisible();
+  await contactDialog.getByRole("button", { name: "Send Message" }).click();
+
+  await expect(contactDialog.getByText("Enter your full name.", { exact: true })).toBeVisible();
+  await expect(contactDialog.getByText("Enter a valid email address.", { exact: true })).toBeVisible();
+  await expect(contactDialog.getByText("Choose a subject.", { exact: true })).toBeVisible();
+  await expect(contactDialog.getByText("Message must be at least 10 characters.", { exact: true })).toBeVisible();
   expect(contactRequests).toBe(0);
 });
