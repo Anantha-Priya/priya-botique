@@ -12,6 +12,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
+    "test:e2e": "playwright test",
     "test": "node --experimental-strip-types --experimental-test-module-mocks --test-isolation=none --test-concurrency=1 --test src/lib/format-currency.test.mjs src/lib/catalogue-filters.test.mjs src/lib/catalogue-search-query.test.mjs src/lib/search-rate-limit-core.test.mjs src/lib/search-cache-core.test.mjs src/lib/admin/trusted-site-origin.test.mjs src/lib/admin/security-helpers.test.mjs src/lib/admin/delete-permission-signing.test.mjs src/lib/admin/admin-api-access.test.mjs src/lib/admin/cloudinary-image-cleanup.test.mjs src/lib/admin/get-admin-context.test.mjs src/lib/product-selection.test.mjs src/lib/auth-validation.test.mjs src/lib/cloudinary-upload.test.mjs src/lib/cart-logic.test.mjs src/lib/wishlist-logic.test.mjs src/lib/contact-validation.test.mjs src/lib/contact-protection.test.mjs src/app/api/admin/admin-routes.test.mjs"
   },
   "dependencies": {
@@ -33,6 +34,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",

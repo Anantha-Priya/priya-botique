@@ -1,0 +1,121 @@
+name: Playwright browser tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  playwright-e2e:
+    name: Browser tests with local Supabase
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: e2e-non-secret-turnstile-site-key
+      ADMIN_SIGNING_SECRET: e2e-local-only-signing-secret-32-bytes-minimum
+      CONTACT_RATE_LIMIT_SECRET: e2e-local-only-contact-rate-limit-secret
+      PLAYWRIGHT_BASE_URL: http://127.0.0.1:3000
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Supabase CLI v2
+        uses: supabase/setup-cli@v3
+        with:
+          version: v2.stable
+
+      - name: Start local Supabase
+        run: supabase start
+
+      - name: Reset local database and create E2E fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          supabase db reset
+
+          eval "$(supabase status -o env)"
+          if [[ "${API_URL:-}" =~ ^http://(127\.0\.0\.1|localhost)(:[0-9]+)?$ ]]; then
+            :
+          else
+            echo "Refusing E2E setup: local Supabase API URL is not loopback: ${API_URL:-<missing>}" >&2
+            exit 1
+          fi
+          if [[ "${DB_URL:-}" =~ ^postgresql://[^/@]+(:[^/@]*)?@(127\.0\.0\.1|localhost)(:[0-9]+)?/ ]]; then
+            :
+          else
+            echo "Refusing E2E fixture SQL: local Supabase database URL is not loopback." >&2
+            exit 1
+          fi
+          if [[ -z "${ANON_KEY:-}" ]]; then
+            echo "Local Supabase did not provide an anonymous key." >&2
+            exit 1
+          fi
+
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f e2e/fixtures/product.sql
+
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$ANON_KEY"
+          } >> "$GITHUB_ENV"
+
+      - name: Build application against local Supabase
+        run: npm run build
+
+      - name: Start application
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run start -- --hostname 127.0.0.1 > "$RUNNER_TEMP/next.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/next.pid"
+          for attempt in $(seq 1 60); do
+            if curl --fail --silent "$PLAYWRIGHT_BASE_URL" >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/next.log"
+          echo "Next.js did not become ready." >&2
+          exit 1
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright tests
+        run: npx playwright test
+
+      - name: Upload Playwright report and failure artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-e2e-results
+          path: |
+            playwright-report/
+            test-results/
+            ${{ runner.temp }}/next.log
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Stop local Supabase
+        if: always()
+        run: |
+          if supabase status >/dev/null 2>&1; then
+            supabase stop --no-backup
+          else
+            echo "No local Supabase stack is running."
+          fi
