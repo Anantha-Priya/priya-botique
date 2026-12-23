@@ -14,7 +14,7 @@ export const getAdminContextForRender = cache(async () => {
   return getAdminContextFromClient(supabase);
 });
 
-async function getAdminContextFromClient(
+export async function getAdminContextFromClient(
   supabase: Awaited<ReturnType<typeof createClient>>,
 ) {
   const {
