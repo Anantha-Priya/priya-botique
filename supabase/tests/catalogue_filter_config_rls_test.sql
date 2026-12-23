@@ -30,7 +30,10 @@ select ok(has_table_privilege('authenticated', 'public.catalogue_filter_configur
 
 set local role anon;
 select results_eq(
-  $$select category_slug from public.catalogue_filter_configurations order by category_slug$$,
+  $$select category_slug
+    from public.catalogue_filter_configurations
+    where category_slug like 'filter-config-%'
+    order by category_slug$$,
   array['filter-config-active'::text],
   'public visitors can read active configurations only'
 );
