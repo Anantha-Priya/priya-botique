@@ -10,7 +10,7 @@ export default function LoginPage() {
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 px-4 py-12 sm:py-16">
       <div className="w-full rounded-xl border border-border bg-white p-6 sm:p-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-brand-burgundy">PRIYA&apos;s Botique account</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-brand-burgundy">PRIYA&apos;s Boutique account</p>
         <h1 className="mt-3 font-heading text-4xl font-medium">Sign in</h1>
         <div className="mt-6">
           <Suspense><AuthForm mode="login" /></Suspense>
