@@ -29,7 +29,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22.8.0
+          node-version: 22.23.5
           cache: npm
 
       - name: Install dependencies
@@ -43,11 +43,32 @@ jobs:
         with:
           version: v2.stable
 
+      - name: Prepare isolated CI Supabase configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          ci_workdir="$RUNNER_TEMP/priya-boutique-supabase"
+          mkdir -p "$ci_workdir/supabase"
+          cp -a "$GITHUB_WORKSPACE/supabase/." "$ci_workdir/supabase/"
+          python3 - "$ci_workdir/supabase/config.toml" <<'PY'
+          from pathlib import Path
+          import sys
+
+          config_path = Path(sys.argv[1])
+          config = config_path.read_text()
+          marker = "[db.seed]"
+          if config.count(marker) != 1 or "[db]" in config:
+              raise SystemExit("Expected an unoverridden [db.seed] table in Supabase config")
+          config_path.write_text(config.replace(marker, "[db]\nport = 55432\n\n[db.seed]", 1))
+          PY
+
       - name: Start local Supabase
+        working-directory: ${{ runner.temp }}/priya-boutique-supabase
         run: supabase start
 
       - name: Reset local database and create E2E fixture
         shell: bash
+        working-directory: ${{ runner.temp }}/priya-boutique-supabase
         run: |
           set -euo pipefail
           supabase db reset
@@ -70,7 +91,7 @@ jobs:
             exit 1
           fi
 
-          psql "$DB_URL" -v ON_ERROR_STOP=1 -f e2e/fixtures/product.sql
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f "$GITHUB_WORKSPACE/e2e/fixtures/product.sql"
 
           {
             echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
@@ -116,9 +137,12 @@ jobs:
 
       - name: Stop local Supabase
         if: always()
+        shell: bash
         run: |
-          if supabase status >/dev/null 2>&1; then
-            supabase stop --no-backup
+          ci_workdir="$RUNNER_TEMP/priya-boutique-supabase"
+          if [[ -d "$ci_workdir/supabase" ]]; then
+            cd "$ci_workdir"
+            supabase stop --no-backup || echo "No local Supabase containers remained to stop."
           else
-            echo "No local Supabase stack is running."
+            echo "The isolated Supabase project was not created."
           fi

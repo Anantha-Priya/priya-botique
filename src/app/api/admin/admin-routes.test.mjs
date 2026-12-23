@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test, { mock } from "node:test";
+import test from "node:test";
 import { registerHooks } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
@@ -7,6 +7,19 @@ import path from "node:path";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../");
 registerHooks({
   resolve(specifier, context, nextResolve) {
+    const alias = specifier.split("?")[0];
+    const mockedSources = {
+      "@/lib/admin/get-admin-context": "export function getAdminContext(){return globalThis.__adminRouteContext()}",
+      "@/lib/admin/is-same-site-request": "export function isSameSiteRequest(){return globalThis.__adminRouteSameSite()}",
+      "@/lib/catalogue-cache": "export function revalidatePublicCatalogue(){}",
+      "@/lib/cloudinary-server": "export function getCloudinaryServerClient(){return globalThis.__adminRouteCloudinary()}",
+      "@/lib/admin/cleanup-cloudinary-upload": "export function cleanupCloudinaryUploads(){return globalThis.__adminRouteCleanup()} export function isSignedCloudinaryUploadCandidate(){return true}",
+      "@/lib/cloudinary-upload": "export function isValidCloudinaryProductImageId(publicId,productId){return publicId.startsWith(`priya-products/${productId}/`)} export const cloudinaryImageFormats=['jpg','png','webp']; export const cloudinaryMaxImageBytes=10000000; export function extractCloudinaryPublicId(){return null}",
+    };
+    if (mockedSources[alias]) {
+      const source = mockedSources[alias];
+      return nextResolve(`data:text/javascript,${encodeURIComponent(source)}`, context);
+    }
     if (specifier.startsWith("@/lib/cloudinary-server")) {
       const source = "export function getCloudinaryServerClient(){return globalThis.__adminRouteCloudinary()}";
       return nextResolve(`data:text/javascript,${encodeURIComponent(source)}`, context);
@@ -46,7 +59,9 @@ registerHooks({
 });
 
 let context = { user: { id: "admin-1", email: "admin@example.com" }, isAdmin: true };
+globalThis.__adminRouteContext = () => context;
 let sameSite = true;
+globalThis.__adminRouteSameSite = () => sameSite;
 let dbCalls = [];
 let dbOperations = [];
 let outcomes = new Map();
@@ -85,30 +100,6 @@ process.env.CLOUDINARY_API_SECRET = "secret";
 process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.test";
 process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "key";
 
-const routeAliases = {
-  "@/lib/admin/get-admin-context": { getAdminContext: async () => context },
-  "@/lib/admin/is-same-site-request": { isSameSiteRequest: () => sameSite },
-  "@/lib/catalogue-cache": { revalidatePublicCatalogue() {} },
-  "@/lib/cloudinary-server": { getCloudinaryServerClient: () => ({
-    client: {
-      utils: { api_sign_request: () => "signed" },
-      api: { resource: async () => { if (cloudinaryFailure) throw new Error("Cloudinary unavailable"); return cloudinaryAsset; } },
-      uploader: { destroy: async () => ({ result: "ok" }) },
-    }, cloudName: "demo", apiKey: "key", apiSecret: "secret", uploadPreset: "preset",
-  }) },
-  "@/lib/admin/cleanup-cloudinary-upload": {
-    cleanupCloudinaryUploads: async () => cleanupResult,
-    isSignedCloudinaryUploadCandidate: () => true,
-  },
-  "@/lib/cloudinary-upload": {
-    isValidCloudinaryProductImageId: (publicId, productId) => publicId.startsWith(`priya-products/${productId}/`),
-    cloudinaryImageFormats: ["jpg", "png", "webp"], cloudinaryMaxImageBytes: 10_000_000,
-    extractCloudinaryPublicId: () => null,
-  },
-};
-for (const [specifier, exports] of Object.entries(routeAliases)) {
-  mock.module(specifier === "@/lib/admin/get-admin-context" ? specifier : `${specifier}?admin-route-test`, { exports, cache: true });
-}
 const productId = "11111111-1111-4111-8111-111111111111";
 const imagePublicId = `priya-products/${productId}/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa`;
 const imageUrl = "https://res.cloudinary.com/demo/image/upload/a.jpg";

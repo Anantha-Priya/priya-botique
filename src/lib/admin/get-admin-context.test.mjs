@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test, { mock } from "node:test";
+import test from "node:test";
 import { registerHooks } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import path from "node:path";
@@ -7,6 +7,12 @@ import path from "node:path";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../");
 registerHooks({
   resolve(specifier, context, nextResolve) {
+    if (specifier === "@/lib/supabase/server") {
+      return nextResolve("data:text/javascript,export%20async%20function%20createClient()%7Breturn%20%7B%7D%7D", context);
+    }
+    if (specifier === "@/lib/supabase/render-server") {
+      return nextResolve("data:text/javascript,export%20async%20function%20createRenderClient()%7Breturn%20%7B%7D%7D", context);
+    }
     if (specifier.startsWith("@/")) {
       const target = path.join(root, "src", specifier.slice(2));
       return nextResolve(pathToFileURL(path.extname(target) ? target : `${target}.ts`).href, context);
@@ -16,8 +22,6 @@ registerHooks({
     return nextResolve(specifier, context);
   },
 });
-mock.module("@/lib/supabase/server", { exports: { createClient: async () => ({}) }, cache: true });
-mock.module("@/lib/supabase/render-server", { exports: { createRenderClient: async () => ({}) }, cache: true });
 
 const { getAdminContextFromClient } = await import("./get-admin-context.ts?context-test");
 const missingSession = { name: "AuthSessionMissingError", message: "missing" };
