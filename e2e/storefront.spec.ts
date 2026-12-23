@@ -74,6 +74,10 @@ test("search autocomplete renders deterministic mocked results", async ({ page }
   });
 
   await page.goto("/");
+  const loadingOverlay = page.locator(
+    '[role="status"][aria-label="Loading Priya Boutique"]',
+  );
+  await expect(loadingOverlay).toHaveAttribute("aria-hidden", "true");
   await page.getByRole("button", { name: "Search catalogue" }).click();
   await page.getByRole("searchbox", { name: "Search categories and products" }).fill("test mock");
 
