@@ -29,11 +29,14 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 22.8.0
           cache: npm
 
       - name: Install dependencies
         run: npm ci
+
+      - name: Run Node.js tests with coverage thresholds
+        run: npm test
 
       - name: Install Supabase CLI v2
         uses: supabase/setup-cli@v3
