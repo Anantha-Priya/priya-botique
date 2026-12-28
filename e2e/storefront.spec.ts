@@ -91,14 +91,6 @@ test("contact validation shows errors and never calls the contact API", async ({
   page.on("request", (request) => {
     if (new URL(request.url()).pathname === "/api/contact") contactRequests += 1;
   });
-  await page.addInitScript(() => {
-    window.turnstile = {
-      render: () => "e2e-turnstile-widget",
-      reset: () => undefined,
-      remove: () => undefined,
-    };
-  });
-
   await page.goto("/contact");
   await expect(
     page.getByRole("heading", { name: "Get in Touch" }),

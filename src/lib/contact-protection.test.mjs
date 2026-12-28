@@ -7,7 +7,6 @@ import {
   resolveClientIpFromHeaders,
 } from "./contact-rate-limit-core.ts";
 import { handleContactPost } from "./contact-post-handler.ts";
-import { verifyTurnstileTokenWithConfig } from "./contact-turnstile-core.ts";
 
 function createSharedContactRpcStore() {
   const buckets = new Map();
@@ -64,7 +63,6 @@ const validPayload = {
   orderId: "ORD-101",
   message: "Could you please share the delivery update for my order?",
   website: "",
-  turnstileToken: "valid-turnstile-token",
 };
 
 test("shared contact rate limit works across simulated server instances and expires after window", async () => {
@@ -122,111 +120,7 @@ test("concurrent contact rate-limit requests cannot bypass the limit", async () 
   assert.equal(results.filter((r) => !r.allowed).length, 5);
 });
 
-test("Turnstile fails closed in production when keys are missing", async () => {
-  const result = await verifyTurnstileTokenWithConfig({
-    token: "any-token",
-    requestHost: "priyaboutique.example",
-    env: { NODE_ENV: "production" },
-  });
-  assert.equal(result.ok, false);
-  assert.equal(result.status, 503);
-});
-
-test("Turnstile validates token, success, action, hostname, and verification outages", async () => {
-  const env = {
-    NODE_ENV: "production",
-    NEXT_PUBLIC_TURNSTILE_SITE_KEY: "site-key",
-    TURNSTILE_SECRET_KEY: "secret-key",
-  };
-
-  // Missing token -> 400
-  const missing = await verifyTurnstileTokenWithConfig({
-    token: "",
-    requestHost: "priyaboutique.example",
-    env,
-  });
-  assert.equal(missing.ok, false);
-  assert.equal(missing.status, 400);
-
-  // Failed verification -> 403
-  const invalid = await verifyTurnstileTokenWithConfig({
-    token: "bad-token",
-    requestHost: "priyaboutique.example",
-    env,
-    fetchImpl: async () =>
-      new Response(JSON.stringify({ success: false }), { status: 200 }),
-  });
-  assert.equal(invalid.ok, false);
-  assert.equal(invalid.status, 403);
-
-  // Hostname mismatch -> 403
-  const wrongHost = await verifyTurnstileTokenWithConfig({
-    token: "token",
-    requestHost: "priyaboutique.example",
-    env,
-    fetchImpl: async () =>
-      new Response(
-        JSON.stringify({
-          success: true,
-          action: "contact",
-          hostname: "evil.example",
-        }),
-        { status: 200 },
-      ),
-  });
-  assert.equal(wrongHost.ok, false);
-  assert.equal(wrongHost.status, 403);
-
-  // Action mismatch -> 403
-  const wrongAction = await verifyTurnstileTokenWithConfig({
-    token: "token",
-    requestHost: "priyaboutique.example",
-    env,
-    fetchImpl: async () =>
-      new Response(
-        JSON.stringify({
-          success: true,
-          action: "login",
-          hostname: "priyaboutique.example",
-        }),
-        { status: 200 },
-      ),
-  });
-  assert.equal(wrongAction.ok, false);
-  assert.equal(wrongAction.status, 403);
-
-  // Network outage -> 503
-  const outage = await verifyTurnstileTokenWithConfig({
-    token: "token",
-    requestHost: "priyaboutique.example",
-    env,
-    fetchImpl: async () => {
-      throw new Error("network down");
-    },
-  });
-  assert.equal(outage.ok, false);
-  assert.equal(outage.status, 503);
-
-  // Valid -> 200
-  const valid = await verifyTurnstileTokenWithConfig({
-    token: "good-token",
-    requestHost: "priyaboutique.example",
-    env,
-    fetchImpl: async () =>
-      new Response(
-        JSON.stringify({
-          success: true,
-          action: "contact",
-          hostname: "priyaboutique.example",
-        }),
-        { status: 200 },
-      ),
-  });
-  assert.equal(valid.ok, true);
-  assert.equal(valid.status, 200);
-});
-
-test("handleContactPost enforces rate limit & Turnstile before DB insert, and handles DB/validation failures", async () => {
+test("handleContactPost enforces rate limit before DB insert, and handles DB/validation failures", async () => {
   const sharedDb = createSharedContactRpcStore();
   let savedCount = 0;
 
@@ -241,10 +135,6 @@ test("handleContactPost enforces rate limit & Turnstile before DB insert, and ha
       });
     },
     readBody: async (req) => req.text(),
-    verifyTurnstile: async (token) =>
-      token === "valid-turnstile-token"
-        ? { ok: true, status: 200 }
-        : { ok: false, status: 403, error: "Invalid CAPTCHA" },
     saveMessage: async () => {
       savedCount += 1;
       return { error: null };
@@ -260,22 +150,21 @@ test("handleContactPost enforces rate limit & Turnstile before DB insert, and ha
   assert.equal(invalidFormRes.status, 400);
   assert.equal(savedCount, 0);
 
-  // 2. Failed CAPTCHA -> 403, never calls DB
-  const badCaptchaRes = await handleContactPost(
-    makeContactRequest({ ...validPayload, turnstileToken: "bad" }),
-    makeDeps(),
-  );
-  assert.equal(badCaptchaRes.status, 403);
-  assert.equal(savedCount, 0);
-
-  // 3. Exceeding rate limit -> 429 + Retry-After, never calls DB
+  // 2. Valid submission without a CAPTCHA token saves successfully.
   const rateLimitedRes = await handleContactPost(
     makeContactRequest(validPayload),
     makeDeps(),
   );
-  assert.equal(rateLimitedRes.status, 429);
-  assert.ok(rateLimitedRes.headers.get("Retry-After"));
-  assert.equal(savedCount, 0);
+  assert.equal(rateLimitedRes.status, 201);
+  assert.equal(savedCount, 1);
+
+  // 3. Exceeding rate limit -> 429 + Retry-After.
+  const blockedRes = await handleContactPost(
+    makeContactRequest(validPayload),
+    makeDeps(),
+  );
+  assert.equal(blockedRes.status, 429);
+  assert.ok(blockedRes.headers.get("Retry-After"));
 
   // 4. Rate-limit DB unavailable -> 503 fail closed
   const rlOutageRes = await handleContactPost(
@@ -298,23 +187,14 @@ test("handleContactPost enforces rate limit & Turnstile before DB insert, and ha
   );
   assert.equal(dbErrorRes.status, 500);
 
-  // 6. Successful submission -> 201
-  const okRes = await handleContactPost(
-    makeContactRequest(validPayload),
-    makeDeps(),
-  );
-  assert.equal(okRes.status, 201);
-  assert.equal(savedCount, 1);
 });
 
-test("ContactForm preserves entered form fields on error and integrates Turnstile", () => {
+test("ContactForm preserves entered fields on error and does not use Turnstile", () => {
   const contactFormSource = readFileSync(
     new URL("../components/contact/contact-form.tsx", import.meta.url),
     "utf8",
   );
   const resetMatches = contactFormSource.match(/formRef\.current\?\.reset\(\)/g) ?? [];
   assert.equal(resetMatches.length, 1);
-  assert.match(contactFormSource, /NEXT_PUBLIC_TURNSTILE_SITE_KEY/);
-  assert.match(contactFormSource, /turnstileToken/);
-  assert.match(contactFormSource, /resetTurnstileWidget\(\)/);
+  assert.doesNotMatch(contactFormSource, /turnstile|challenges\.cloudflare\.com/i);
 });

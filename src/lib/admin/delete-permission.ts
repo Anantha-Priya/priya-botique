@@ -2,6 +2,7 @@ import "server-only";
 
 import { createHash } from "node:crypto";
 import { cookies } from "next/headers";
+import { getAdminSigningSecret } from "@/lib/env.server.ts";
 import {
   signDeletePermissionPayload,
   verifyDeletePermissionSignature,
@@ -53,7 +54,7 @@ export async function createDeletePermissionToken(userId: string): Promise<{
   const encoded = Buffer.from(JSON.stringify(payload)).toString("base64url");
   const signature = signDeletePermissionPayload(
     encoded,
-    process.env.ADMIN_SIGNING_SECRET,
+    getAdminSigningSecret(),
   );
   return {
     token: `${encoded}.${signature}`,
@@ -83,7 +84,7 @@ export async function getDeletePermissionState(
     !verifyDeletePermissionSignature(
       encoded,
       providedSig,
-      process.env.ADMIN_SIGNING_SECRET,
+      getAdminSigningSecret(),
     )
   ) {
     return { enabled: false, expiresAt: null, status: "disabled" };

@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ProductImageUploader } from "@/components/admin/product-image-uploader";
 import { getAdminContextForRender } from "@/lib/admin/get-admin-context";
+import { getCloudinaryConfiguration } from "@/lib/env.server.ts";
 
 export const metadata: Metadata = { title: "Product image uploads" };
 
@@ -41,11 +42,7 @@ async function ProductImageAdminContent() {
     throw new Error(`Unable to load products for image uploads: ${error.message}`);
   }
 
-  const cloudinaryConfigured = Boolean(
-    process.env.CLOUDINARY_CLOUD_NAME &&
-      process.env.CLOUDINARY_API_KEY &&
-      process.env.CLOUDINARY_API_SECRET,
-  );
+  const cloudinaryConfigured = Boolean(getCloudinaryConfiguration());
 
   return (
     <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-6 sm:py-14">
