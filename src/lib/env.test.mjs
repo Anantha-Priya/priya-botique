@@ -56,10 +56,6 @@ test("allows private integrations to be disabled, and requires their settings wh
     () => getCloudinaryConfiguration({ CLOUDINARY_CLOUD_NAME: "synthetic-cloud" }),
     /CLOUDINARY_API_KEY.*CLOUDINARY_API_SECRET/,
   );
-  assert.throws(
-    () => validatePrivateEnvironment({}, ["TURNSTILE_SECRET_KEY"]),
-    /TURNSTILE_SECRET_KEY/,
-  );
   assert.throws(() => getSupabaseAdminSecret({}), /SUPABASE_SECRET_KEY/);
 });
 

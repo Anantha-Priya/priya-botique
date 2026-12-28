@@ -4,16 +4,11 @@ import {
 } from "./contact-rate-limit-core.ts";
 import { isHoneypotSubmission } from "./contact-request.ts";
 import { contactMessageSchema, type ContactMessage } from "./contact-validation.ts";
-import type { TurnstileVerificationResult } from "./contact-turnstile-core.ts";
 
 export interface ContactPostDependencies {
   checkOrigin(request: Request): boolean;
   consumeRateLimit(request: Request): Promise<ContactRateLimitResult>;
   readBody(request: Request): Promise<string | null>;
-  verifyTurnstile(
-    token: unknown,
-    request: Request,
-  ): Promise<TurnstileVerificationResult>;
   saveMessage(message: ContactMessage): Promise<{ error: unknown | null }>;
 }
 
@@ -97,15 +92,6 @@ export async function handleContactPost(
     return Response.json(
       { error, errors },
       { status: 400, headers: rateLimitHeaders },
-    );
-  }
-
-  const turnstileToken = (body as Record<string, unknown>).turnstileToken;
-  const verification = await deps.verifyTurnstile(turnstileToken, request);
-  if (!verification.ok) {
-    return Response.json(
-      { error: verification.error ?? "Security verification failed." },
-      { status: verification.status, headers: rateLimitHeaders },
     );
   }
 

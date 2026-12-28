@@ -6,11 +6,9 @@ const privateEnvironmentSchema = z.object({
   CLOUDINARY_CLOUD_NAME: z.string().trim().min(1).optional(),
   CLOUDINARY_API_KEY: z.string().trim().min(1).optional(),
   CLOUDINARY_API_SECRET: z.string().trim().min(1).optional(),
-  TURNSTILE_SECRET_KEY: z.string().trim().min(1).optional(),
   ADMIN_SIGNING_SECRET: z.string().trim().min(32).optional(),
   CONTACT_RATE_LIMIT_SECRET: z.string().trim().min(16).optional(),
   SEARCH_RATE_LIMIT_SECRET: z.string().trim().min(16).optional(),
-  NEXT_PUBLIC_TURNSTILE_SITE_KEY: z.string().trim().min(1).optional(),
 });
 
 export type PrivateEnvironmentName = keyof z.infer<
@@ -75,20 +73,6 @@ export function getCloudinaryConfiguration(
     apiKey: environment.CLOUDINARY_API_KEY!.trim(),
     apiSecret: environment.CLOUDINARY_API_SECRET!.trim(),
   };
-}
-
-export function getTurnstileConfiguration(
-  environment: Record<string, string | undefined> = process.env,
-) {
-  const siteKey = environment.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim();
-  const secretKey = environment.TURNSTILE_SECRET_KEY?.trim();
-  if (!siteKey && !secretKey) return null;
-  if (!siteKey || !secretKey) {
-    throw new Error(
-      "Configure both NEXT_PUBLIC_TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY, or disable Turnstile.",
-    );
-  }
-  return { siteKey, secretKey };
 }
 
 export function getRateLimitSecret(
