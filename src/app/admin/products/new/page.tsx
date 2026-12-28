@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { ArrowLeft } from "lucide-react";
 import { ProductCreateForm } from "@/components/admin/product-create-form";
 import { getAdminContextForRender } from "@/lib/admin/get-admin-context";
+import { getCloudinaryConfiguration } from "@/lib/env.server.ts";
 import {
   CATEGORY_LABELS,
   PRODUCT_CATEGORY_SLUGS,
@@ -50,11 +51,7 @@ async function NewProductContent({ searchParams }: NewProductPageProps) {
     redirect("/account");
   }
 
-  const cloudinaryConfigured = Boolean(
-    process.env.CLOUDINARY_CLOUD_NAME &&
-      process.env.CLOUDINARY_API_KEY &&
-      process.env.CLOUDINARY_API_SECRET,
-  );
+  const cloudinaryConfigured = Boolean(getCloudinaryConfiguration());
 
   return (
     <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-10 sm:px-6 sm:py-14">

@@ -1,15 +1,15 @@
 import "server-only";
 
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import { getSupabaseAdminSecret } from "@/lib/env.server.ts";
 
 export function createAdminClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const secretKey =
-    process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const secretKey = getSupabaseAdminSecret();
 
-  if (!url || !secretKey) {
+  if (!url) {
     throw new Error(
-      "Configure NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY in .env.local before creating the Supabase admin client.",
+      "Configure NEXT_PUBLIC_SUPABASE_URL before creating the Supabase admin client.",
     );
   }
 

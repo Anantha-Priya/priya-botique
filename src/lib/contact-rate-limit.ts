@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getRateLimitSecret } from "@/lib/env.server.ts";
 import {
   buildRateLimitHeaders,
   consumeContactRateLimitWithRpc,
@@ -25,24 +26,11 @@ export class ContactRateLimitUnavailableError extends Error {
 }
 
 function getContactRateLimitSecret(): string {
-  const configured =
-    process.env.CONTACT_RATE_LIMIT_SECRET ||
-    process.env.SEARCH_RATE_LIMIT_SECRET ||
-    process.env.ADMIN_SIGNING_SECRET ||
-    process.env.SUPABASE_SECRET_KEY ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-  if (configured && configured.trim().length >= 16) {
-    return configured.trim();
+  try {
+    return getRateLimitSecret("contact") ?? DEV_FALLBACK_CONTACT_RATE_LIMIT_SECRET;
+  } catch {
+    throw new ContactRateLimitUnavailableError();
   }
-
-  if (process.env.NODE_ENV !== "production") {
-    return DEV_FALLBACK_CONTACT_RATE_LIMIT_SECRET;
-  }
-
-  throw new ContactRateLimitUnavailableError(
-    "Contact rate-limit HMAC secret is not configured in production.",
-  );
 }
 
 export async function consumeContactRateLimit(

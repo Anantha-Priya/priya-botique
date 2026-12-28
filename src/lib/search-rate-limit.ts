@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getRateLimitSecret } from "@/lib/env.server.ts";
 import {
   buildRateLimitHeaders,
   consumeRateLimitWithRpc,
@@ -18,22 +19,8 @@ const DEV_FALLBACK_RATE_LIMIT_SECRET =
   "priya-boutique-local-dev-search-rate-limit-secret";
 
 function getRateLimitHmacSecret(): string {
-  const configured =
-    process.env.SEARCH_RATE_LIMIT_SECRET ||
-    process.env.ADMIN_SIGNING_SECRET ||
-    process.env.SUPABASE_SECRET_KEY ||
-    process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-  if (configured && configured.trim().length >= 16) {
-    return configured.trim();
-  }
-
-  if (process.env.NODE_ENV !== "production") {
-    return DEV_FALLBACK_RATE_LIMIT_SECRET;
-  }
-
-  throw new Error(
-    "Configure SEARCH_RATE_LIMIT_SECRET or ADMIN_SIGNING_SECRET for production search rate limiting.",
+  return (
+    getRateLimitSecret("search") ?? DEV_FALLBACK_RATE_LIMIT_SECRET
   );
 }
 

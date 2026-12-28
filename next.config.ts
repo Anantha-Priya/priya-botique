@@ -1,4 +1,7 @@
 import type { NextConfig } from "next";
+import { validatePublicEnvironment } from "./src/lib/supabase/env";
+
+validatePublicEnvironment();
 
 const isDevelopment = process.env.NODE_ENV === "development";
 const isProduction = process.env.NODE_ENV === "production";

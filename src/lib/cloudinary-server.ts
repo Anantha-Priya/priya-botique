@@ -1,16 +1,13 @@
 import "server-only";
 
 import { v2 as cloudinary } from "cloudinary";
+import { getCloudinaryConfiguration } from "@/lib/env.server.ts";
 import { cloudinaryUploadPreset } from "@/lib/cloudinary-upload";
 
 export function getCloudinaryServerClient() {
-  const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
-  const apiKey = process.env.CLOUDINARY_API_KEY;
-  const apiSecret = process.env.CLOUDINARY_API_SECRET;
-
-  if (!cloudName || !apiKey || !apiSecret) {
-    return null;
-  }
+  const configuration = getCloudinaryConfiguration();
+  if (!configuration) return null;
+  const { cloudName, apiKey, apiSecret } = configuration;
 
   cloudinary.config({
     cloud_name: cloudName,
